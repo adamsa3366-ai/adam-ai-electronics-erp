@@ -1,0 +1,213 @@
+{
+  "name": "ERP • צאט ממשק עם סוכן החנות",
+  "nodes": [
+    {
+      "id": "1c63eda3-54b4-5eaa-9e6e-3b3f9669a694",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "request",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8392a42f-e749-53b7-ba1d-d31c8384b3cd",
+      "name": "מענה מתוך אותו סוכן וידע של החנות",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolServiceAgent"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "question": "={{ $json.request.message }}",
+            "sessionId": "={{ 'app-owner:'+$json.request.sessionId }}"
+          },
+          "schema": [
+            {
+              "id": "question",
+              "displayName": "question",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sessionId",
+              "displayName": "sessionId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "c9252e58-0908-5982-b5bb-8ae9e9672b1d",
+      "name": "תשובת צאט בשורש חוזה הממשק",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "id": "requestId",
+              "name": "requestId",
+              "type": "string",
+              "value": "={{ String($execution.id) }}"
+            },
+            {
+              "id": "httpStatus",
+              "name": "httpStatus",
+              "type": "number",
+              "value": 200
+            },
+            {
+              "id": "reply",
+              "name": "reply",
+              "type": "string",
+              "value": "={{ String($json.output ?? '').slice(0,12000) }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "de486d91-4198-5308-a6a3-b5755677cabf",
+      "name": "מענה זמני כשהסוכן אינו זמין",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "requestId",
+              "name": "requestId",
+              "type": "string",
+              "value": "={{ String($execution.id) }}"
+            },
+            {
+              "id": "httpStatus",
+              "name": "httpStatus",
+              "type": "number",
+              "value": 503
+            },
+            {
+              "id": "error",
+              "name": "error",
+              "type": "object",
+              "value": {
+                "code": "UPSTREAM_UNAVAILABLE",
+                "message": "הסוכן אינו זמין כרגע. אפשר לנסות שוב.",
+                "retryable": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "48d164df-9943-50c3-b480-3b4ba0a7dd34",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • צאט ממשק עם סוכן החנות\nמפעיל את ליבת הסוכן שכבר נבדקה; RAG קטלוג ומדיניות משותפים, ומפתח זיכרון נפרד לממשק. עד 4000 תווי קלט בשער הבקשה. אין AI נפרד ב־Base44 ואין פעולת תשלום או כתיבה מתוך הצאט.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "מענה מתוך אותו סוכן וידע של החנות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "מענה מתוך אותו סוכן וידע של החנות": {
+      "main": [
+        [
+          {
+            "node": "תשובת צאט בשורש חוזה הממשק",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "מענה זמני כשהסוכן אינו זמין",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolApiChat00001",
+  "active": false
+}

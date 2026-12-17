@@ -1,0 +1,233 @@
+{
+  "name": "ERP • WF7 • טעינת מוצרים למאגר הידע",
+  "nodes": [
+    {
+      "id": "f93a8c9c-b889-59ae-8c9b-364aba050d56",
+      "name": "הפעלת טעינת קטלוג",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        200,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "e1774916-bf1f-545c-b4b4-9e00e929d3ba",
+      "name": "קריאת כל קטלוג המוצרים",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        460,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Products"
+        },
+        "filterByFormula": "NOT({IsSynthetic})",
+        "returnAll": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "0878becc-2319-5cb1-8825-b5e6aa6f0ab9",
+      "name": "איחוד הקטלוג לטעינה אחת",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "records",
+        "options": {}
+      }
+    },
+    {
+      "id": "069f7e38-e6db-59e3-9439-c6e74651c011",
+      "name": "עדכון מאגר הידע",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        980,
+        300
+      ],
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "adam-erp-products"
+        },
+        "clearStore": true,
+        "embeddingBatchSize": 20
+      }
+    },
+    {
+      "id": "00bbe8b5-f4ae-5d70-a09e-bc69256c711f",
+      "name": "יצירת ייצוגי חיפוש",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        560
+      ],
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {
+          "dimensions": 1536,
+          "batchSize": 20,
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "id": "445f833a-30f7-5e70-8cfb-c2c60fe67bd9",
+      "name": "טעינת טקסט ומקור",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        1140,
+        560
+      ],
+      "parameters": {
+        "dataType": "json",
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $('איחוד הקטלוג לטעינה אחת').item.json.records.map(p => p.fields.Name + '\\n' + p.fields.Description + '\\n' + p.fields.SpecificationText + '\\nמזהה: ' + p.fields.ProductId + '\\nמקור סינתטי: ' + p.fields.IsSynthetic).join('\\n\\n') }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source",
+                "value": "adam-erp-products"
+              },
+              {
+                "name": "version",
+                "value": "2026-12-14"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "04df4061-a8da-5ad0-9396-4cecbe325d5c",
+      "name": "חלוקה לקטעים עם חפיפה",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        1180,
+        800
+      ],
+      "parameters": {
+        "chunkSize": 1200,
+        "chunkOverlap": 150
+      }
+    },
+    {
+      "id": "03cb5b30-81ce-5677-b057-678f19de053f",
+      "name": "הסבר טעינה ידנית",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        20
+      ],
+      "parameters": {
+        "content": "## WF7 • טעינת מוצרים למאגר הידע\nהפעלה ידנית אחרי WF6. טעינת הקטלוג הפעיל מ־Airtable למאגר הווקטורי. מחיר ומלאי נבדקים שוב בזמן המענה.",
+        "width": 800,
+        "height": 200,
+        "color": 4
+      }
+    }
+  ],
+  "connections": {
+    "הפעלת טעינת קטלוג": {
+      "main": [
+        [
+          {
+            "node": "קריאת כל קטלוג המוצרים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת כל קטלוג המוצרים": {
+      "main": [
+        [
+          {
+            "node": "איחוד הקטלוג לטעינה אחת",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "איחוד הקטלוג לטעינה אחת": {
+      "main": [
+        [
+          {
+            "node": "עדכון מאגר הידע",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "יצירת ייצוגי חיפוש": {
+      "ai_embedding": [
+        [
+          {
+            "node": "עדכון מאגר הידע",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "טעינת טקסט ומקור": {
+      "ai_document": [
+        [
+          {
+            "node": "עדכון מאגר הידע",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "חלוקה לקטעים עם חפיפה": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "טעינת טקסט ומקור",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120,
+    "executionOrder": "v1",
+    "availableInMCP": true
+  },
+  "id": "schoolWF7",
+  "active": false
+}

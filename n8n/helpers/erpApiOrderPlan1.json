@@ -1,0 +1,255 @@
+{
+  "name": "ERP • תכנון הזמנה ממחיר ומלאי חיים",
+  "nodes": [
+    {
+      "id": "d9a89bac-ae3e-5c3c-965e-4546ba6e3689",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "context",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c25a85bd-d9fe-5a21-9468-770d3ed14d55",
+      "name": "קריאת לקוח ההזמנה מהמקור",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiFind0001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "table": "Customers",
+            "businessId": "={{ $json.context.meta.request.payload.CustomerId }}"
+          },
+          "schema": [
+            {
+              "id": "table",
+              "displayName": "table",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "businessId",
+              "displayName": "businessId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "15e8d111-62dd-5614-9c27-d7e2fb873fe7",
+      "name": "מחירים ומלאי מכל עמודי הקטלוג",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiDataset01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "table": "Products"
+          },
+          "schema": [
+            {
+              "id": "table",
+              "displayName": "table",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "ead073c3-42c0-5aa0-b42c-a2fe0fbe516d",
+      "name": "צילום פריטים בלי מחיר שמגיע מהדפדפן",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "context",
+              "name": "context",
+              "type": "object",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.context }}"
+            },
+            {
+              "id": "customer",
+              "name": "customer",
+              "type": "object",
+              "value": "={{ $('קריאת לקוח ההזמנה מהמקור').first().json }}"
+            },
+            {
+              "id": "catalog",
+              "name": "catalog",
+              "type": "object",
+              "value": "={{ $json }}"
+            },
+            {
+              "id": "lines",
+              "name": "lines",
+              "type": "array",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Lines.map(line=>({ProductId:line.ProductId,SKU:$json.records.find(p=>p.fields.ProductId===line.ProductId)?.fields?.SKU ?? '',Name:$json.records.find(p=>p.fields.ProductId===line.ProductId)?.fields?.Name ?? '',Quantity:line.Quantity,UnitPriceAgorot:Number.isFinite(Number($json.records.find(p=>p.fields.ProductId===line.ProductId)?.fields?.Price))?Math.round(Number($json.records.find(p=>p.fields.ProductId===line.ProductId)?.fields?.Price)*100):0,PriceIncludesVat:true,IsSynthetic:$json.records.find(p=>p.fields.ProductId===line.ProductId)?.fields?.IsSynthetic===true})) }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "88ff5420-f1c4-5af9-a55e-acde293c52ad",
+      "name": "חישוב טיוטת הזמנה באגורות ואימות מלאי",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "context",
+              "name": "context",
+              "type": "object",
+              "value": "={{ $json.context }}"
+            },
+            {
+              "id": "valid",
+              "name": "valid",
+              "type": "boolean",
+              "value": "={{ (!$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Checkout || String($json.customer.record.fields.Email ?? '').trim().toLowerCase()===$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Checkout.PayerEmail.trim().toLowerCase()) && $json.customer.count===1 && $json.customer.record.fields.Status==='active' && ($json.catalog.ok===true && $('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Lines.every(line=>$json.catalog.records.filter(p=>p.fields.ProductId===line.ProductId).length===1 && $json.catalog.records.filter(p=>p.fields.ProductId===line.ProductId).every(p=>p.fields.Currency==='ILS' && p.fields.PriceIncludesVat===true && Number.isFinite(p.fields.Price) && p.fields.Price>=0 && Number.isSafeInteger(Math.round(p.fields.Price*100)) && Math.abs(p.fields.Price*100-Math.round(p.fields.Price*100))<0.00001 && p.fields.InStock===true && Number.isSafeInteger(p.fields.StockQuantity) && p.fields.StockQuantity>=line.Quantity))) && Number.isSafeInteger($json.lines.reduce((s,line)=>s+Number(line.UnitPriceAgorot)*line.Quantity,0)) && $json.lines.reduce((s,line)=>s+Number(line.UnitPriceAgorot)*line.Quantity,0)>0 && $json.lines.reduce((s,line)=>s+Number(line.UnitPriceAgorot)*line.Quantity,0)<=1e11 }}"
+            },
+            {
+              "id": "fields",
+              "name": "fields",
+              "type": "object",
+              "value": "={{ {OrderId:$('קבלת קלט מתהליך מורשה').first().json.context.meta.businessId,CustomerId:$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.CustomerId,Status:'new',LineItemsJson:JSON.stringify($json.lines),Amount:Math.floor(($json.lines.reduce((s,line)=>s+Number(line.UnitPriceAgorot)*line.Quantity,0)*100+Math.floor(($now.setZone('Asia/Jerusalem').toISODate()<'2025-01-01'?117:118)/2))/($now.setZone('Asia/Jerusalem').toISODate()<'2025-01-01'?117:118))/100,VatAmount:($json.lines.reduce((s,line)=>s+Number(line.UnitPriceAgorot)*line.Quantity,0)-Math.floor(($json.lines.reduce((s,line)=>s+Number(line.UnitPriceAgorot)*line.Quantity,0)*100+Math.floor(($now.setZone('Asia/Jerusalem').toISODate()<'2025-01-01'?117:118)/2))/($now.setZone('Asia/Jerusalem').toISODate()<'2025-01-01'?117:118)))/100,Total:$json.lines.reduce((s,line)=>s+Number(line.UnitPriceAgorot)*line.Quantity,0)/100,Currency:'ILS',Notes:$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Notes ?? '',IdempotencyKey:$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.idempotencyKey,Version:1,...($('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Checkout?{OrderNumber:'AAI-DEMO-'+$('קבלת קלט מתהליך מורשה').first().json.context.meta.businessId.slice(-12).toUpperCase(),PaymentMode:'demo',PaymentStatus:'pending',PayerName:$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Checkout.PayerName.trim(),PayerEmail:$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Checkout.PayerEmail.trim().toLowerCase(),ShippingAddress:$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Checkout.ShippingAddress.trim(),ShipmentId:'SHIP-'+$('קבלת קלט מתהליך מורשה').first().json.context.meta.businessId,TrackingNumber:'DEMO-TRACK-'+$('קבלת קלט מתהליך מורשה').first().json.context.meta.businessId.slice(-12).toUpperCase(),ConfirmationEmailStatus:'pending'}:{})} }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "5f7bd956-0144-5507-b3ae-e422893cf17e",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • תכנון הזמנה ממחיר ומלאי חיים\nמזהי מוצר וכמויות בלבד מהלקוח. הקטלוג נקרא מ־Airtable, לא מזיכרון AI; נבדקים SKU ייחודי, מחיר כולל מס ב־ILS ומלאי מספרי מספיק. צילום שורות וחישוב אגורות דטרמיניסטי, ללא הוספת מס למחיר ברוטו. יוצר תכנית new בלבד: אין תשלום, שריון/הפחתת מלאי או הפקת מסמך בשלב זה.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "קריאת לקוח ההזמנה מהמקור",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת לקוח ההזמנה מהמקור": {
+      "main": [
+        [
+          {
+            "node": "מחירים ומלאי מכל עמודי הקטלוג",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "מחירים ומלאי מכל עמודי הקטלוג": {
+      "main": [
+        [
+          {
+            "node": "צילום פריטים בלי מחיר שמגיע מהדפדפן",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "צילום פריטים בלי מחיר שמגיע מהדפדפן": {
+      "main": [
+        [
+          {
+            "node": "חישוב טיוטת הזמנה באגורות ואימות מלאי",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolApiOrderPlan1",
+  "active": false
+}

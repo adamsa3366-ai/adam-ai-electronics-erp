@@ -1,0 +1,323 @@
+{
+  "name": "ERP • בדיקת גרסת הזמנה ומעבר מצב מותר",
+  "nodes": [
+    {
+      "id": "a5238554-db0c-54ac-997b-6bdb28a0b04d",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "context",
+              "type": "object"
+            },
+            {
+              "name": "count",
+              "type": "number"
+            },
+            {
+              "name": "record",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e4d91396-231b-5dfb-9398-0bcb1d38168b",
+      "name": "תכנון עדכון הזמנה בלי כתיבת סכום מהלקוח",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "context",
+              "name": "context",
+              "type": "object",
+              "value": "={{ $json.context }}"
+            },
+            {
+              "id": "record",
+              "name": "record",
+              "type": "object",
+              "value": "={{ $json.record }}"
+            },
+            {
+              "id": "mode",
+              "name": "mode",
+              "type": "string",
+              "value": "={{ $json.count>1?'conflict':$json.count===0?'notfound':Number($json.record.fields?.Version ?? 0)===$json.context.meta.request.expectedVersion?(($json.context.meta.request.action==='update' || ($json.context.meta.request.action==='transition' && $json.record.fields?.Status==='new' && ['pending_payment','cancelled'].includes($json.context.meta.request.nextStatus)))?'write':'invalid'):(Number($json.record.fields?.Version ?? 0)===$json.context.meta.request.expectedVersion+1 && ($json.context.meta.request.action==='update'?String($json.record.fields?.Notes ?? '')===String($json.context.meta.request.payload.Notes ?? ''):$json.record.fields?.Status===$json.context.meta.request.nextStatus)?'resume':'conflict') }}"
+            },
+            {
+              "id": "fields",
+              "name": "fields",
+              "type": "object",
+              "value": "={{ $json.context.meta.request.action==='update'?{Notes:$json.context.meta.request.payload.Notes,Version:Number($json.record.fields?.Version ?? 0)+1}:{Status:$json.context.meta.request.nextStatus,Version:Number($json.record.fields?.Version ?? 0)+1} }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "83a6c235-cfbd-51db-a0fc-fe44e4e76170",
+      "name": "נדרש אימות עסקה לפני מעבר לחשבונית",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ ['write','resume'].includes($json.mode) && $json.context.meta.request.action==='transition' && $json.context.meta.request.nextStatus==='pending_payment' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "3ae0d2ee-b764-551d-a930-17ca8615c0da",
+      "name": "אימות מלאי ונמען לפני אישור",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiOrderCheck"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ $json.context }}",
+            "record": "={{ $json.record }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "record",
+              "displayName": "record",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "98d641e2-b197-55eb-8ae0-4968fcf85fe3",
+      "name": "עסקה מאושרת רק אחרי בדיקה חוזרת",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.valid===true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7ad0154e-9de6-5e8d-aa02-b2fe0b48f710",
+      "name": "החזרת תכנית עסקית מאומתת",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify($('תכנון עדכון הזמנה בלי כתיבת סכום מהלקוח').first().json) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "0e73a2ae-dc3a-5da1-9d1d-911b06a587fb",
+      "name": "אין לאשר עסקה עם מלאי סכום או נמען לא תקינים",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1800,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "mode",
+              "name": "mode",
+              "type": "string",
+              "value": "invalid"
+            },
+            {
+              "id": "error",
+              "name": "error",
+              "type": "object",
+              "value": {
+                "code": "ORDER_VALIDATION_FAILED",
+                "message": "יש לבדוק מלאי, סכומים, לקוח פעיל וכתובת דמו מאושרת לפני אישור העסקה.",
+                "retryable": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "5c0caa61-4017-5ebc-9cfb-f8b544e1f8d9",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • בדיקת גרסת הזמנה ומעבר מצב מותר\nעדכון Notes בלבד; סכומים ושורות אינם קלט לעדכון. רק new יכול להפוך pending_payment או cancelled. אישור חלקי שאיבד תשובה ממשיך באותה גרסה צפויה+1, בלי לאשר שוב. מלאי ונמען נבדקים לפני אישור. pending_payment אינו paid.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "תכנון עדכון הזמנה בלי כתיבת סכום מהלקוח",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "תכנון עדכון הזמנה בלי כתיבת סכום מהלקוח": {
+      "main": [
+        [
+          {
+            "node": "נדרש אימות עסקה לפני מעבר לחשבונית",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "נדרש אימות עסקה לפני מעבר לחשבונית": {
+      "main": [
+        [
+          {
+            "node": "אימות מלאי ונמען לפני אישור",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "החזרת תכנית עסקית מאומתת",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "אימות מלאי ונמען לפני אישור": {
+      "main": [
+        [
+          {
+            "node": "עסקה מאושרת רק אחרי בדיקה חוזרת",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "עסקה מאושרת רק אחרי בדיקה חוזרת": {
+      "main": [
+        [
+          {
+            "node": "החזרת תכנית עסקית מאומתת",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "אין לאשר עסקה עם מלאי סכום או נמען לא תקינים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolApiOrderEditP",
+  "active": false
+}

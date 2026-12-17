@@ -1,0 +1,175 @@
+{
+  "name": "ERP • אימות תור רק אחרי שמירת רשומת מסמך",
+  "nodes": [
+    {
+      "id": "21b28bda-047b-5887-ad2c-a0c41f34c06b",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "context",
+              "type": "object"
+            },
+            {
+              "name": "response",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6416bd2c-6ff6-5729-9bd5-3231ef685ecd",
+      "name": "הספק אישר את שמירת רשומת החשבונית",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.response.ok===true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "15f80513-9fae-52a9-abe6-74389e3962b4",
+      "name": "העברת הרשומה שנשמרה לאימות תור",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiInvQueue01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ $json.context }}",
+            "record": "={{ $json.response.data }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "record",
+              "displayName": "record",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "fe8c0126-f08e-59ba-a968-7734769f001b",
+      "name": "החזרת כשל השמירה בלי ניסיון הפקה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify($json.response) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "3931c5a6-668b-5bfe-b1aa-e97b1da0f08b",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • אימות תור רק אחרי שמירת רשומת מסמך\nשגיאת POST אינה הופכת לרשומת דמו או בקשת הפקה מדומה. במקרה של תשובת ספק שאבדה, אותו מזהה עסקי מאפשר lookup בבקשה חוזרת, ללא יצירה נוספת.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "הספק אישר את שמירת רשומת החשבונית",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הספק אישר את שמירת רשומת החשבונית": {
+      "main": [
+        [
+          {
+            "node": "העברת הרשומה שנשמרה לאימות תור",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "החזרת כשל השמירה בלי ניסיון הפקה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolApiInvSaved01",
+  "active": false
+}

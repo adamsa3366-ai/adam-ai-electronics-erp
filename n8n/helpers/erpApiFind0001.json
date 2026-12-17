@@ -1,0 +1,161 @@
+{
+  "name": "ERP • איתור מזהה עסקי יחיד לפני כתיבה",
+  "nodes": [
+    {
+      "id": "8ba842ac-ca9f-5c3a-ab1a-d9ff930a29b0",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "table",
+              "type": "string"
+            },
+            {
+              "name": "businessId",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "0a8aa169-277e-5565-a53f-ed2de5f22201",
+      "name": "איתור רשומה לפי מזהה עסקי בטבלה המותרת",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ {\"Customers\":\"REPLACE_TABLE_Customers\",\"Leads\":\"REPLACE_TABLE_Leads\",\"Products\":\"REPLACE_TABLE_Products\",\"Orders\":\"REPLACE_TABLE_Orders\",\"Invoices\":\"REPLACE_TABLE_Invoices\",\"Tasks\":\"REPLACE_TABLE_Tasks\",\"Shipments\":\"REPLACE_TABLE_Shipments\"}[$json.table] }}"
+        },
+        "filterByFormula": "={{ '{'+{\"Customers\":\"CustomerId\",\"Leads\":\"LeadId\",\"Products\":\"ProductId\",\"Orders\":\"OrderId\",\"Invoices\":\"InvoiceId\",\"Tasks\":\"TaskId\",\"Shipments\":\"ShipmentId\"}[$json.table]+'}='+JSON.stringify($json.businessId) }}",
+        "returnAll": false,
+        "limit": 2,
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "4bfec8d9-b3e0-5fb4-b56c-6e9a389e629a",
+      "name": "איסוף רשומות ללא גוף שגיאת ספק",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "records",
+        "options": {}
+      }
+    },
+    {
+      "id": "d91bc604-4b97-59b1-895f-e0a8013db7a3",
+      "name": "אישור ייחודיות בלי בחירה ברשומה שרירותית",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "count",
+              "name": "count",
+              "type": "number",
+              "value": "={{ $json.records.filter(r=>r.id).length }}"
+            },
+            {
+              "id": "record",
+              "name": "record",
+              "type": "object",
+              "value": "={{ $json.records.filter(r=>r.id).length===1?$json.records.find(r=>r.id):{} }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ec16738a-dfd3-535c-b0c2-e8b62166eeaf",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • איתור מזהה עסקי יחיד לפני כתיבה\nפנימי אחרי שער ומיפוי שרת. מחזיר count ו־record רק בהתאמה יחידה, לא בחירה ראשונה כשיש כפילות. לא מקבל recordId מהדפדפן ואינו כותב.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "איתור רשומה לפי מזהה עסקי בטבלה המותרת",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "איתור רשומה לפי מזהה עסקי בטבלה המותרת": {
+      "main": [
+        [
+          {
+            "node": "איסוף רשומות ללא גוף שגיאת ספק",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "איסוף רשומות ללא גוף שגיאת ספק": {
+      "main": [
+        [
+          {
+            "node": "אישור ייחודיות בלי בחירה ברשומה שרירותית",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolApiFind0001",
+  "active": false
+}

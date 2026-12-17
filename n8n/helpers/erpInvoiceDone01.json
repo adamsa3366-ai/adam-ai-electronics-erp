@@ -1,0 +1,255 @@
+{
+  "name": "ERP • סיום עבודה בלי איפוס מספור",
+  "nodes": [
+    {
+      "id": "a58aa62e-d12e-541e-b69a-6e4c4431d605",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "document",
+              "type": "object"
+            },
+            {
+              "name": "job",
+              "type": "object"
+            },
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            },
+            {
+              "name": "invoiceStatus",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1b363de6-94f0-5d14-bc6f-bd9d23ab8520",
+      "name": "סגירת המסמך בתהליך בלי איפוס מונה",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_OPERATIONS_LOCKS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "lockKey",
+              "condition": "eq",
+              "keyValue": "erp-single-writer"
+            },
+            {
+              "keyName": "leaseOwner",
+              "condition": "eq",
+              "keyValue": "={{ $json.leaseOwner }}"
+            },
+            {
+              "keyName": "inFlightInvoiceRecordId",
+              "condition": "eq",
+              "keyValue": "={{ $json.document.InvoiceRecordId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "inFlightInvoiceRecordId": "",
+            "inFlightNumber": 0
+          }
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "d5a60ce7-f049-5096-8b3f-f7064dd5c99e",
+      "name": "סימון עבודת הפקה שהושלמה",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_INVOICE_JOBS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "invoiceRecordId",
+              "condition": "eq",
+              "keyValue": "={{ $('קבלת קלט מתהליך מורשה').first().json.document.InvoiceRecordId }}"
+            },
+            {
+              "keyName": "gmailMessageId",
+              "condition": "eq",
+              "keyValue": "={{ $('קבלת קלט מתהליך מורשה').first().json.job.gmailMessageId }}"
+            },
+            {
+              "keyName": "driveFileId",
+              "condition": "eq",
+              "keyValue": "={{ $('קבלת קלט מתהליך מורשה').first().json.job.driveFileId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "stage": "complete",
+            "lastError": ""
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "da502836-d865-5032-a33f-0ce64158db62",
+      "name": "החזרת מסמך שמור ומשלוח מתועד",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "id": "invoiceId",
+              "name": "invoiceId",
+              "type": "string",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.document.InvoiceId }}"
+            },
+            {
+              "id": "invoiceNumber",
+              "name": "invoiceNumber",
+              "type": "string",
+              "value": "={{ $json.invoiceNumber }}"
+            },
+            {
+              "id": "status",
+              "name": "status",
+              "type": "string",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.invoiceStatus }}"
+            },
+            {
+              "id": "documentUrl",
+              "name": "documentUrl",
+              "type": "string",
+              "value": "={{ 'https://drive.google.com/file/d/'+$json.driveFileId+'/view' }}"
+            },
+            {
+              "id": "documentMimeType",
+              "name": "documentMimeType",
+              "type": "string",
+              "value": "text/html"
+            },
+            {
+              "id": "emailSent",
+              "name": "emailSent",
+              "type": "boolean",
+              "value": "={{ typeof $json.gmailMessageId==='string' && $json.gmailMessageId.length>0 }}"
+            },
+            {
+              "id": "lockCleanupDeferred",
+              "name": "lockCleanupDeferred",
+              "type": "boolean",
+              "value": "={{ !$('סגירת המסמך בתהליך בלי איפוס מונה').first().json.id && $('קבלת קלט מתהליך מורשה').first().json.job.stage!=='complete' }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "444d4f44-d4ac-58db-a8fc-09c04322eb2e",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • סיום עבודה בלי איפוס מספור\nרק אחרי קובץ, מייל ועדכון החשבונית. מנקה inFlight של אותו מסמך ובעל נעילה בלבד; lastNumber נשמר. חריגה בנעילה מסומנת cleanupDeferred ואינה משחררת בעל נעילה אחר. אין משלוח נוסף.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "סגירת המסמך בתהליך בלי איפוס מונה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סגירת המסמך בתהליך בלי איפוס מונה": {
+      "main": [
+        [
+          {
+            "node": "סימון עבודת הפקה שהושלמה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סימון עבודת הפקה שהושלמה": {
+      "main": [
+        [
+          {
+            "node": "החזרת מסמך שמור ומשלוח מתועד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolInvoiceDone01",
+  "active": false
+}

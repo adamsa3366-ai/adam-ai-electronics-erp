@@ -1,0 +1,303 @@
+{
+  "name": "ERP • בירור משלוח מדויק עם תשובות בשרשור",
+  "nodes": [
+    {
+      "id": "6b186ea9-cf69-51ad-bf01-8aa43996d7ed",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "recipient",
+              "type": "string"
+            },
+            {
+              "name": "subject",
+              "type": "string"
+            },
+            {
+              "name": "marker",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "061c8aaa-a384-520c-9481-77f1594833d9",
+      "name": "כל מועמדי האסמכתה בלי קיצור עימוד",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolSentList0001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "recipient": "={{ $json.recipient }}",
+            "subject": "={{ $json.subject }}",
+            "marker": "={{ $json.marker }}"
+          },
+          "schema": [
+            {
+              "id": "recipient",
+              "displayName": "recipient",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "marker",
+              "displayName": "marker",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "d0785e85-8abe-52aa-a4a3-d94e520b6cc5",
+      "name": "בדיקת מועמד אחד בכל פריט",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "fieldToSplitOut": "candidates",
+        "options": {
+          "destinationFieldName": "candidate"
+        }
+      }
+    },
+    {
+      "id": "b5f75008-7bf2-5f2a-94fb-452a3002a602",
+      "name": "אימות נמען ונושא לכל מועמד",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolSentMatch001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "messageId": "={{ $json.candidate.id }}",
+            "recipient": "={{ $('קבלת קלט מתהליך מורשה').first().json.recipient }}",
+            "subject": "={{ $('קבלת קלט מתהליך מורשה').first().json.subject }}"
+          },
+          "schema": [
+            {
+              "id": "messageId",
+              "displayName": "messageId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recipient",
+              "displayName": "recipient",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "adbdfd56-f2fc-5aea-afa7-80e91077e8b4",
+      "name": "איסוף רשומות ללא גוף שגיאת ספק",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "records",
+        "options": {}
+      }
+    },
+    {
+      "id": "ce3d8acd-dab4-5d9f-bcb2-791347a04980",
+      "name": "אישור הודעה מקורית יחידה בלבד",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "found",
+              "name": "found",
+              "type": "boolean",
+              "value": "={{ $json.records.filter(r=>r.matched===true).length===1 }}"
+            },
+            {
+              "id": "messageId",
+              "name": "messageId",
+              "type": "string",
+              "value": "={{ $json.records.filter(r=>r.matched===true).length===1?$json.records.filter(r=>r.matched===true)[0].messageId:'' }}"
+            },
+            {
+              "id": "threadId",
+              "name": "threadId",
+              "type": "string",
+              "value": "={{ $json.records.filter(r=>r.matched===true).length===1?$json.records.filter(r=>r.matched===true)[0].threadId:'' }}"
+            },
+            {
+              "id": "sentAt",
+              "name": "sentAt",
+              "type": "string",
+              "value": "={{ $json.records.filter(r=>r.matched===true).length===1?$json.records.filter(r=>r.matched===true)[0].sentAt:'' }}"
+            },
+            {
+              "id": "matchCount",
+              "name": "matchCount",
+              "type": "number",
+              "value": "={{ $json.records.filter(r=>r.matched===true).length }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "329859ce-fb5d-5efd-9d68-578825ce2220",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • בירור משלוח מדויק עם תשובות בשרשור\nמזהה מייל מקורי בין תשובות באותו שרשור לפי נושא ונמען מלאים. אפס או יותר מהתאמה אחת מחזירים found=false; לעולם לא שולח תחליף.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "כל מועמדי האסמכתה בלי קיצור עימוד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "כל מועמדי האסמכתה בלי קיצור עימוד": {
+      "main": [
+        [
+          {
+            "node": "בדיקת מועמד אחד בכל פריט",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בדיקת מועמד אחד בכל פריט": {
+      "main": [
+        [
+          {
+            "node": "אימות נמען ונושא לכל מועמד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "אימות נמען ונושא לכל מועמד": {
+      "main": [
+        [
+          {
+            "node": "איסוף רשומות ללא גוף שגיאת ספק",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "איסוף רשומות ללא גוף שגיאת ספק": {
+      "main": [
+        [
+          {
+            "node": "אישור הודעה מקורית יחידה בלבד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolSentLookup01",
+  "active": false
+}

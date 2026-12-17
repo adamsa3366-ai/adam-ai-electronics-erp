@@ -1,0 +1,387 @@
+{
+  "name": "ERP • טיפול בתשובה עסקית מאומתת",
+  "nodes": [
+    {
+      "id": "66befff9-ab6c-510d-aec8-a524bb4abf63",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "message",
+              "type": "object"
+            },
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "76a0d924-26e9-5e64-ad04-6a249c2ae0e3",
+      "name": "בדיקת שיוך לשרשור משלוח מוכר",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolReplyMatch01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "message": "={{ $json.message }}",
+            "leaseOwner": "={{ $json.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "message",
+              "displayName": "message",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "9b889130-750c-5931-8357-15fb3dfcf6b4",
+      "name": "יש עבודת משלוח יחידה להתאמה",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.matched===true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "aa355303-ff46-58d4-833c-df21de305412",
+      "name": "קריאת ליד עדכני לפני טיפול בתשובה",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiFind0001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "table": "Leads",
+            "businessId": "={{ $json.job.leadId }}"
+          },
+          "schema": [
+            {
+              "id": "table",
+              "displayName": "table",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "businessId",
+              "displayName": "businessId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "0812673a-7972-527d-b0b2-87a215054951",
+      "name": "בדיקת שולח תוכן ומצב בלי מודל",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolReplyPlan001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "message": "={{ $('קבלת קלט מתהליך מורשה').first().json.message }}",
+            "job": "={{ $('בדיקת שיוך לשרשור משלוח מוכר').first().json.job }}",
+            "lead": "={{ $json.record }}",
+            "leadCount": "={{ $json.count }}",
+            "leaseOwner": "={{ $('קבלת קלט מתהליך מורשה').first().json.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "message",
+              "displayName": "message",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "job",
+              "displayName": "job",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lead",
+              "displayName": "lead",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leadCount",
+              "displayName": "leadCount",
+              "type": "number",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "bc1b5ce0-82d5-5e43-8ea4-acfed21cc8f3",
+      "name": "שמירה וסימון נקרא אחרי אישור",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolReplySave001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "plan": "={{ $json }}"
+          },
+          "schema": [
+            {
+              "id": "plan",
+              "displayName": "plan",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "5377ff5f-6df6-5246-84f2-064cd5f2c7de",
+      "name": "אין שיוך עסקי ולא משנים הודעה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1800,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "id": "handled",
+              "name": "handled",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "modelCalls",
+              "name": "modelCalls",
+              "type": "number",
+              "value": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "cef9a840-e095-5ece-93d2-c25c69ea38bd",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • טיפול בתשובה עסקית מאומתת\nשיוך עבודה ייחודית, קריאת ליד טרייה ובדיקת שולח לפני כל שינוי. אין מענה אוטומטי נוסף או קריאת מודל.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "בדיקת שיוך לשרשור משלוח מוכר",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בדיקת שיוך לשרשור משלוח מוכר": {
+      "main": [
+        [
+          {
+            "node": "יש עבודת משלוח יחידה להתאמה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "יש עבודת משלוח יחידה להתאמה": {
+      "main": [
+        [
+          {
+            "node": "קריאת ליד עדכני לפני טיפול בתשובה",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "אין שיוך עסקי ולא משנים הודעה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת ליד עדכני לפני טיפול בתשובה": {
+      "main": [
+        [
+          {
+            "node": "בדיקת שולח תוכן ומצב בלי מודל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בדיקת שולח תוכן ומצב בלי מודל": {
+      "main": [
+        [
+          {
+            "node": "שמירה וסימון נקרא אחרי אישור",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolReplyCore001",
+  "active": false
+}

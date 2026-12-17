@@ -1,0 +1,274 @@
+{
+  "name": "ERP • הוצאת ניסיון תקול מהתור",
+  "nodes": [
+    {
+      "id": "4f8efac3-cafd-5d76-9270-e33714422522",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "job",
+              "type": "object"
+            },
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "62a1ec69-cfb3-5e42-90b7-36b6062deec0",
+      "name": "קריאת ליד לפני סימון כשל תפעולי",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiFind0001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "table": "Leads",
+            "businessId": "={{ $json.job.leadId }}"
+          },
+          "schema": [
+            {
+              "id": "table",
+              "displayName": "table",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "businessId",
+              "displayName": "businessId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "52e3c21b-d678-5024-b5dc-3f07de687a78",
+      "name": "ליד הניסיון עדיין באותה גרסה ובתור",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.count===1 && $json.record.id===$('קבלת קלט מתהליך מורשה').first().json.job.leadRecordId && $json.record.fields.Version===$('קבלת קלט מתהליך מורשה').first().json.job.leadVersion && $json.record.fields.Status==='ready' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "86d16cd5-436d-58e4-ad87-a5a28fdfacc9",
+      "name": "הוצאת ליד תקול מתור הפניות",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiPersist01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "table": "Leads",
+            "create": false,
+            "recordId": "={{ $json.record.id }}",
+            "fields": "={{ {Status:'error',Version:$json.record.fields.Version+1,ErrorMessage:'תקרת ניסיונות טכניים. יש לבדוק את יומן הפנייה לפני פעולה נוספת.'} }}",
+            "leaseOwner": "={{ $('קבלת קלט מתהליך מורשה').first().json.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "table",
+              "displayName": "table",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "create",
+              "displayName": "create",
+              "type": "boolean",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recordId",
+              "displayName": "recordId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fields",
+              "displayName": "fields",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "f367ea87-5c14-5274-8104-75e5dfc3a22d",
+      "name": "לא דורסים ליד שהשתנה בינתיים",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "id": "preserved",
+              "name": "preserved",
+              "type": "boolean",
+              "value": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c6669dce-c587-5b3a-bbe2-38c59f5ab2b2",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • הוצאת ניסיון תקול מהתור\nאחרי תקרת ניסיונות בלבד. מסמן error רק באותו ליד ובאותה גרסה, כדי שלא ייבחר שוב ויעכב לידים אחרים. שומר DNC וכל מזהי המשלוח ביומן.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "קריאת ליד לפני סימון כשל תפעולי",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת ליד לפני סימון כשל תפעולי": {
+      "main": [
+        [
+          {
+            "node": "ליד הניסיון עדיין באותה גרסה ובתור",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ליד הניסיון עדיין באותה גרסה ובתור": {
+      "main": [
+        [
+          {
+            "node": "הוצאת ליד תקול מתור הפניות",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "לא דורסים ליד שהשתנה בינתיים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolSalesLeadFault",
+  "active": false
+}

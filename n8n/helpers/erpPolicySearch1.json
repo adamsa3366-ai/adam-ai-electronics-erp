@@ -1,0 +1,174 @@
+{
+  "name": "ERP • חיפוש במדיניות העסק",
+  "nodes": [
+    {
+      "id": "9bc0c592-7660-5f87-9d5c-fab78ce1b183",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "question",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6f6a3dc4-b2e4-5d31-a957-8f30c88f2144",
+      "name": "שליפת קטעי מקור רלוונטיים",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "mode": "load",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "adam-erp-policy"
+        },
+        "prompt": "={{ String($json.question).slice(0,500) }}",
+        "topK": 4,
+        "includeDocumentMetadata": true,
+        "useReranker": false
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "0793adbc-af04-5956-a5b7-ff732264e9ae",
+      "name": "מודל חיפוש זהה לטעינה",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {
+          "dimensions": 1536,
+          "batchSize": 20,
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "id": "1274b4e0-e2c5-542e-b536-95993fe87344",
+      "name": "איסוף תוצאות חיפוש",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "hits",
+        "options": {}
+      }
+    },
+    {
+      "id": "b186c1ef-2a02-5825-b976-b61b4d494663",
+      "name": "החזרת מקורות ללא הבטחת פעולה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "response",
+              "name": "response",
+              "type": "object",
+              "value": "={{ {source:'adam-erp-policy',isLiveProductData:false,sourceUnavailable:$json.hits.some(h=>Boolean(h.error)),matches:$json.hits.filter(h=>Boolean(h.document?.pageContent ?? h.pageContent)).map(h=>({text:String(h.document?.pageContent ?? h.pageContent).slice(0,1400),source:h.document?.metadata?.source ?? h.metadata?.source ?? 'adam-erp-policy',score:h.score ?? null}))} }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "534f755f-094a-5c4b-a57c-4aa9a485e81d",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • חיפוש במדיניות העסק\nקלט question קצר. מחזיר response עם עד ארבעה קטעי מקור ומצב זמינות, ללא הודעות או כתיבה. המאגר בזיכרון לפי המדריך; WF6/WF7 ידניים. תוצאת קטלוג סמנטית אינה הוכחת מחיר או מלאי חי.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "שליפת קטעי מקור רלוונטיים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שליפת קטעי מקור רלוונטיים": {
+      "main": [
+        [
+          {
+            "node": "איסוף תוצאות חיפוש",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "איסוף תוצאות חיפוש": {
+      "main": [
+        [
+          {
+            "node": "החזרת מקורות ללא הבטחת פעולה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "מודל חיפוש זהה לטעינה": {
+      "ai_embedding": [
+        [
+          {
+            "node": "שליפת קטעי מקור רלוונטיים",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolPolicySearch1",
+  "active": false
+}

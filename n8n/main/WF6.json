@@ -1,0 +1,203 @@
+{
+  "name": "ERP • WF6 • טעינת מדיניות למאגר הידע",
+  "nodes": [
+    {
+      "id": "f9040a40-a06e-579a-a3e9-4481aa3af5fc",
+      "name": "הפעלת טעינת מדיניות",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        200,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "f5a3e1c6-2d33-5d94-aab0-db2d1ac72daa",
+      "name": "מדיניות העסק ומקור הידע",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        460,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "text",
+              "name": "text",
+              "value": "# Adam AI Electronics · מדיניות לדוגמה\nשעות שירות בימים א–ה בין 09:00 ל־18:00. המחירים בשקלים וכוללים מע״מ. יש לאמת מחיר ומלאי בקטלוג.\n## משלוח ותשלום\nבפרויקט התשלום ומשלוח ההזמנה מדומים. אין לבקש פרטי כרטיס אמיתי. סטטוס ההזמנה ומספר המעקב מוצגים במערכת הניהול.\n## החזרות והחלפות\nבפנייה להחזרה יש לציין מספר הזמנה וסיבה. במקרה פגם או אי התאמה החנות נושאת בעלות המשלוח החוזר. במקרה חרטה עלות ההחזרה חלה על הלקוח. נציג יבדוק את הבקשה.\n## אחריות ומסמכים\nיש לבדוק את משך האחריות לפי המוצר. חשבונית דמו מופקת אחרי אישור הזמנה ואינה הוכחת תשלום אמיתי.\n## כללי מענה\nיש לענות בעברית אדיבה וקצרה. כשחסר מידע יש לציין זאת ולהפנות לנציג. אין להבטיח החזר, לשנות הזמנה או לחשוף פרטי לקוחות.",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "926552a6-1bde-5819-9638-d9f5b095de37",
+      "name": "עדכון מאגר הידע",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "adam-erp-policy"
+        },
+        "clearStore": true,
+        "embeddingBatchSize": 20
+      }
+    },
+    {
+      "id": "39b06170-c931-5dbb-b841-27b512b6ed9d",
+      "name": "יצירת ייצוגי חיפוש",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        620,
+        560
+      ],
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {
+          "dimensions": 1536,
+          "batchSize": 20,
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "id": "383be0c4-f3ca-517f-ad47-6452ab385435",
+      "name": "טעינת טקסט ומקור",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        560
+      ],
+      "parameters": {
+        "dataType": "json",
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $('מדיניות העסק ומקור הידע').item.json.text }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source",
+                "value": "adam-erp-policy"
+              },
+              {
+                "name": "version",
+                "value": "2026-12-14"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "bdba2074-4caf-5fe4-ba6b-9ccaf83a7273",
+      "name": "חלוקה לקטעים עם חפיפה",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        920,
+        800
+      ],
+      "parameters": {
+        "chunkSize": 1200,
+        "chunkOverlap": 150
+      }
+    },
+    {
+      "id": "e8c84b92-1756-59c3-acab-86df7c5591b3",
+      "name": "הסבר טעינה ידנית",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        20
+      ],
+      "parameters": {
+        "content": "## WF6 • טעינת מדיניות למאגר הידע\nהפעלה ידנית אחרי אתחול או שינוי מדיניות. ערכו את המדיניות כאן, טענו אותה ואז הפעילו את WF7.",
+        "width": 800,
+        "height": 200,
+        "color": 4
+      }
+    }
+  ],
+  "connections": {
+    "הפעלת טעינת מדיניות": {
+      "main": [
+        [
+          {
+            "node": "מדיניות העסק ומקור הידע",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "מדיניות העסק ומקור הידע": {
+      "main": [
+        [
+          {
+            "node": "עדכון מאגר הידע",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "יצירת ייצוגי חיפוש": {
+      "ai_embedding": [
+        [
+          {
+            "node": "עדכון מאגר הידע",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "טעינת טקסט ומקור": {
+      "ai_document": [
+        [
+          {
+            "node": "עדכון מאגר הידע",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "חלוקה לקטעים עם חפיפה": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "טעינת טקסט ומקור",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120,
+    "executionOrder": "v1",
+    "availableInMCP": true
+  },
+  "id": "schoolWF6",
+  "active": false
+}

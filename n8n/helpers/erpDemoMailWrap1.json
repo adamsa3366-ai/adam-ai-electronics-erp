@@ -1,0 +1,221 @@
+{
+  "name": "ERP • שחזור אישור הזמנה שנשלח",
+  "nodes": [
+    {
+      "id": "762df609-e456-57a0-b94e-44c93fcbb458",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "context",
+              "type": "object"
+            },
+            {
+              "name": "order",
+              "type": "object"
+            },
+            {
+              "name": "shipment",
+              "type": "object"
+            },
+            {
+              "name": "invoiceId",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "bdbd70ea-3431-5e48-a7d2-04362c660417",
+      "name": "אישור המייל כבר נשמר בהזמנה",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.order.fields.ConfirmationEmailStatus==='sent' && Boolean($json.order.fields.ConfirmationMessageId) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "91ad656e-0fc5-5dfe-8b59-7e36c325b9fa",
+      "name": "החזרת אישור קיים בלי הגדלת גרסה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "id": "data",
+              "name": "data",
+              "type": "object",
+              "value": "={{ $json.order }}"
+            },
+            {
+              "id": "messageId",
+              "name": "messageId",
+              "type": "string",
+              "value": "={{ $json.order.fields.ConfirmationMessageId }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7e6e31ae-9b64-58f9-9446-7cd4312dc3ba",
+      "name": "משלוח ושמירת אישור רק כשטרם תועד",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolDemoMail0001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ $json.context }}",
+            "order": "={{ $json.order }}",
+            "shipment": "={{ $json.shipment }}",
+            "invoiceId": "={{ $json.invoiceId }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order",
+              "displayName": "order",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "shipment",
+              "displayName": "shipment",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoiceId",
+              "displayName": "invoiceId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "00508800-2f49-52a5-8fb8-4300b6da7488",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • שחזור אישור הזמנה שנשלח\nלא מגדיל Version כשההזמנה כבר כוללת messageId. אם שליחה הושלמה אך לא נשמרה בהזמנה, checkpoint Gmail משחזר את אותה הודעה לפני עדכון הרשומה.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "אישור המייל כבר נשמר בהזמנה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "אישור המייל כבר נשמר בהזמנה": {
+      "main": [
+        [
+          {
+            "node": "החזרת אישור קיים בלי הגדלת גרסה",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "משלוח ושמירת אישור רק כשטרם תועד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolDemoMailWrap1",
+  "active": false
+}

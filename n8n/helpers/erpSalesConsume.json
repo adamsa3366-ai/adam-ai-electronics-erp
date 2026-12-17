@@ -1,0 +1,335 @@
+{
+  "name": "ERP • משלוח טיוטת פנייה ובירור תוצאה",
+  "nodes": [
+    {
+      "id": "8744c520-4411-5503-9285-9d15b2fb2cd3",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "lead",
+              "type": "object"
+            },
+            {
+              "name": "job",
+              "type": "object"
+            },
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            },
+            {
+              "name": "active",
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "39b020cf-97c7-532d-98d7-7fc04d344afe",
+      "name": "שליחת אותו מזהה טיוטה פעם אחת",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://gmail.googleapis.com/gmail/v1/users/me/drafts/send",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({id:$json.job.gmailDraftId}) }}"
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "d2d0de6e-b26a-5163-b373-529a0e99fea8",
+      "name": "ג׳ימייל אישר משלוח עם מזהה הודעה",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.statusCode===200 && typeof $json.body?.id==='string' && typeof $json.body?.threadId==='string' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8c28cb1a-9883-5830-b6de-fa0b07aa1a2c",
+      "name": "תיעוד הודעה ושרשור לפני שינוי ליד",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_SALES_DELIVERY"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "jobKey",
+              "condition": "eq",
+              "keyValue": "={{ $('קבלת קלט מתהליך מורשה').first().json.job.jobKey }}"
+            },
+            {
+              "keyName": "gmailDraftId",
+              "condition": "eq",
+              "keyValue": "={{ $('קבלת קלט מתהליך מורשה').first().json.job.gmailDraftId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "gmailMessageId": "={{ $json.body.id }}",
+            "gmailThreadId": "={{ $json.body.threadId }}",
+            "sentAt": "={{ $now.toUTC().toISO() }}",
+            "stage": "sent",
+            "lastError": ""
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "052a8b0d-7c8e-5984-9a28-ac95ee36ca29",
+      "name": "בירור תוצאת המשלוח בלי טיוטה חדשה",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolSalesSentQ01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead": "={{ $('קבלת קלט מתהליך מורשה').first().json.lead }}",
+            "job": "={{ $('קבלת קלט מתהליך מורשה').first().json.job }}",
+            "leaseOwner": "={{ $('קבלת קלט מתהליך מורשה').first().json.leaseOwner }}",
+            "active": "={{ $('קבלת קלט מתהליך מורשה').first().json.active }}"
+          },
+          "schema": [
+            {
+              "id": "lead",
+              "displayName": "lead",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "job",
+              "displayName": "job",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "active",
+              "displayName": "active",
+              "type": "boolean",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "7fefc942-688e-5b40-86c8-648ff0aa64b5",
+      "name": "אותה הודעה לתיעוד הליד",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "lead",
+              "name": "lead",
+              "type": "object",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.lead }}"
+            },
+            {
+              "id": "job",
+              "name": "job",
+              "type": "object",
+              "value": "={{ $json.job ?? $json }}"
+            },
+            {
+              "id": "leaseOwner",
+              "name": "leaseOwner",
+              "type": "string",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.leaseOwner }}"
+            },
+            {
+              "id": "active",
+              "name": "active",
+              "type": "boolean",
+              "value": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "33ce3992-aef3-5eed-ad45-d60da80824ed",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • משלוח טיוטת פנייה ובירור תוצאה\nאין retry עיוור לפעולת send. אותו draftId נצרך פעם אחת אצל Google; תשובה לא ודאית עוברת לחיפוש SENT ולא ליצירת מייל אחר.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "שליחת אותו מזהה טיוטה פעם אחת",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שליחת אותו מזהה טיוטה פעם אחת": {
+      "main": [
+        [
+          {
+            "node": "ג׳ימייל אישר משלוח עם מזהה הודעה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ג׳ימייל אישר משלוח עם מזהה הודעה": {
+      "main": [
+        [
+          {
+            "node": "תיעוד הודעה ושרשור לפני שינוי ליד",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "בירור תוצאת המשלוח בלי טיוטה חדשה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "תיעוד הודעה ושרשור לפני שינוי ליד": {
+      "main": [
+        [
+          {
+            "node": "אותה הודעה לתיעוד הליד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בירור תוצאת המשלוח בלי טיוטה חדשה": {
+      "main": [
+        [
+          {
+            "node": "אותה הודעה לתיעוד הליד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolSalesConsume",
+  "active": false
+}

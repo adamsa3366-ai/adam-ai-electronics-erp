@@ -1,0 +1,282 @@
+{
+  "name": "ERP • חשבונית העסקה מתוך אותה בקשת אישור",
+  "nodes": [
+    {
+      "id": "ff45866e-01f9-5223-a02a-ab75bb6e586f",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "context",
+              "type": "object"
+            },
+            {
+              "name": "response",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "58821a12-3e84-5783-b9e1-77fcc2a65f45",
+      "name": "בדיקת תאריך ושדות מסמך אוטומטי",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiWriteGuard"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "request": "={{ {actorId:\"REPLACE_BASE44_OWNER_ID\",action:'create',table:'Invoices',idempotencyKey:'order-invoice-'+$json.response.data.fields.OrderId,payload:{OrderId:$json.response.data.fields.OrderId,IssueDate:DateTime.fromISO(String($json.context.operation.createdAt).replace(' ','T'),{zone:'utc'}).setZone('Asia/Jerusalem').toISODate(),DocumentType:'invoice'} } }}",
+            "leaseOwner": "={{ $json.context.meta.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "request",
+              "displayName": "request",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "e181931e-60c8-5f7d-8cbc-8549373e3acb",
+      "name": "מסמך העסקה האוטומטי תואם לחוזה",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok===true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "197fc315-1b45-56f0-a75f-b07e13dd9574",
+      "name": "זהות מסמך קבועה לעסקה שאושרה",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiWriteMeta"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "request": "={{ $json.request }}",
+            "leaseOwner": "={{ $json.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "request",
+              "displayName": "request",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "2547dbf4-d7d8-503d-ae7f-fe15aca19f4e",
+      "name": "מסמך העסקה תחת יומן האישור והנעילה שלו",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiInvoices01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ {ok:true,meta:$json,operation:$('קבלת קלט מתהליך מורשה').first().json.context.operation} }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "cf9cb196-cd4d-5f73-af13-e2b85267ad04",
+      "name": "כשל אימות תאריך ללא יצירת מסמך",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify($json) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "c7137de3-bb93-52f8-95db-3ab1b434e1d3",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • חשבונית העסקה מתוך אותה בקשת אישור\nיומן אישור העסקה הוא ה־checkpoint החיצוני; מזהה החשבונית נגזר מהזמנה וסוג ועובר lookup לפני POST. אינו מפעיל את מתאם הכתיבה מחדש, אינו תופס נעילה שנייה ואינו יוצר מעגל תהליכים. תאריך בקשת האישור קבוע גם בניסיון חוזר אחרי חצות, ונבדק לפני שמירת מסמך.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "בדיקת תאריך ושדות מסמך אוטומטי",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בדיקת תאריך ושדות מסמך אוטומטי": {
+      "main": [
+        [
+          {
+            "node": "מסמך העסקה האוטומטי תואם לחוזה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "מסמך העסקה האוטומטי תואם לחוזה": {
+      "main": [
+        [
+          {
+            "node": "זהות מסמך קבועה לעסקה שאושרה",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "כשל אימות תאריך ללא יצירת מסמך",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "זהות מסמך קבועה לעסקה שאושרה": {
+      "main": [
+        [
+          {
+            "node": "מסמך העסקה תחת יומן האישור והנעילה שלו",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolApiAutoInv01",
+  "active": false
+}

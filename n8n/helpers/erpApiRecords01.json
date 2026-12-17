@@ -1,0 +1,363 @@
+{
+  "name": "ERP • קריאה חיפוש ועימוד לממשק",
+  "nodes": [
+    {
+      "id": "196ad84a-79e0-593e-b76e-bc472f7a1501",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "request",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f3381854-6e46-587c-921c-b0b136ba0014",
+      "name": "הכנת מיפוי שרת וסמן עמוד בהקשר",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "request",
+              "name": "request",
+              "type": "object",
+              "value": "={{ $json.request }}"
+            },
+            {
+              "id": "tableId",
+              "name": "tableId",
+              "type": "string",
+              "value": "={{ {\"Customers\":\"REPLACE_TABLE_Customers\",\"Leads\":\"REPLACE_TABLE_Leads\",\"Products\":\"REPLACE_TABLE_Products\",\"Orders\":\"REPLACE_TABLE_Orders\",\"Invoices\":\"REPLACE_TABLE_Invoices\",\"Tasks\":\"REPLACE_TABLE_Tasks\",\"Shipments\":\"REPLACE_TABLE_Shipments\"}[$json.request.table] }}"
+            },
+            {
+              "id": "idField",
+              "name": "idField",
+              "type": "string",
+              "value": "={{ {\"Customers\":\"CustomerId\",\"Leads\":\"LeadId\",\"Products\":\"ProductId\",\"Orders\":\"OrderId\",\"Invoices\":\"InvoiceId\",\"Tasks\":\"TaskId\",\"Shipments\":\"ShipmentId\"}[$json.request.table] }}"
+            },
+            {
+              "id": "searchFields",
+              "name": "searchFields",
+              "type": "array",
+              "value": "={{ {\"Customers\":[\"CustomerId\",\"Name\",\"Email\",\"Company\"],\"Leads\":[\"LeadId\",\"Name\",\"Email\",\"Company\"],\"Products\":[\"ProductId\",\"Name\",\"SKU\",\"Category\"],\"Orders\":[\"OrderId\",\"CustomerId\",\"OrderNumber\",\"TrackingNumber\",\"PayerName\"],\"Invoices\":[\"InvoiceId\",\"InvoiceNumber\",\"CustomerNameSnapshot\",\"OrderId\"],\"Tasks\":[\"TaskId\",\"Title\",\"CustomerId\"],\"Shipments\":[\"ShipmentId\",\"OrderId\",\"TrackingNumber\",\"RecipientName\"]}[$json.request.table] }}"
+            },
+            {
+              "id": "cursor",
+              "name": "cursor",
+              "type": "object",
+              "value": "={{ $json.request.cursor ? ($json.request.cursor.base64Decode().parseJson() ?? {}) : {} }}"
+            }
+          ]
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "b8ea86ab-4cab-5a35-b81c-12e3fff2bf0b",
+      "name": "הסמן שייך לאותו משתמש טבלה ומסננים",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ !$json.request.cursor || ($json.cursor.actorId===$json.request.actorId && $json.cursor.table===$json.request.table && $json.cursor.search===($json.request.search ?? '') && $json.cursor.status===($json.request.status ?? '') && $json.cursor.pageSize===($json.request.pageSize ?? 25) && Number.isSafeInteger($json.cursor.offset) && $json.cursor.offset>=1 && $json.cursor.offset<=5000) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "207542e2-333b-5a88-bb51-2b48d9496942",
+      "name": "קריאת Airtable עם טבלה ושדות מתוך שרת",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://api.airtable.com/v0/REPLACE_AIRTABLE_BASE/'+($json.tableId) }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendQuery": true,
+        "specifyQuery": "json",
+        "jsonQuery": "={{ JSON.stringify({pageSize:100,maxRecords:$json.request.action==='get'?2:5001,filterByFormula:$json.request.action==='get' ? '{'+$json.idField+'}='+JSON.stringify($json.request.id) : 'AND(1'+($json.request.table==='Products'?',NOT({IsSynthetic})':'')+($json.request.status?',{Status}='+JSON.stringify($json.request.status):'')+($json.request.search?',SEARCH('+JSON.stringify($json.request.search.toLowerCase())+',LOWER(CONCATENATE('+ $json.searchFields.map(f=>'{'+f+'}').join(',\" \",')+')))':'')+')','sort[0][field]':$json.idField,'sort[0][direction]':'asc'}) }}",
+        "options": {
+          "timeout": 20000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "offset",
+                    "value": "={{ $response.body.offset ?? undefined }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.offset }}",
+              "limitPagesFetched": true,
+              "maxRequests": 51,
+              "requestInterval": 250
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "18d66932-5efb-55a8-9d8c-651cbd5c2d1d",
+      "name": "איסוף רשומות ללא גוף שגיאת ספק",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "records",
+        "options": {}
+      }
+    },
+    {
+      "id": "607c1531-43e9-5e00-9944-dd1fe7a0e104",
+      "name": "החזרת עמוד מוגבל או רשומה עסקית",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": "={{ $json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length<=5000 && ($('קבלת קלט מתהליך מורשה').first().json.request.action!=='get' || $json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length===1) && ($('קבלת קלט מתהליך מורשה').first().json.request.action!=='list' || ($('הכנת מיפוי שרת וסמן עמוד בהקשר').first().json.cursor.offset ?? 0)<=Math.max(0,$json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length-1)) }}"
+            },
+            {
+              "id": "requestId",
+              "name": "requestId",
+              "type": "string",
+              "value": "={{ String($execution.id) }}"
+            },
+            {
+              "id": "httpStatus",
+              "name": "httpStatus",
+              "type": "number",
+              "value": "={{ ($json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length<=5000 && ($('קבלת קלט מתהליך מורשה').first().json.request.action!=='get' || $json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length===1) && ($('קבלת קלט מתהליך מורשה').first().json.request.action!=='list' || ($('הכנת מיפוי שרת וסמן עמוד בהקשר').first().json.cursor.offset ?? 0)<=Math.max(0,$json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length-1)))?200:($json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length>5000?'DATASET_LIMIT':$('קבלת קלט מתהליך מורשה').first().json.request.action==='get'?($json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length===0?'NOT_FOUND':'CONFLICT'):'BAD_CURSOR')==='NOT_FOUND'?404:($json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length>5000?'DATASET_LIMIT':$('קבלת קלט מתהליך מורשה').first().json.request.action==='get'?($json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length===0?'NOT_FOUND':'CONFLICT'):'BAD_CURSOR')==='CONFLICT'?409:($json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length>5000?'DATASET_LIMIT':$('קבלת קלט מתהליך מורשה').first().json.request.action==='get'?($json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length===0?'NOT_FOUND':'CONFLICT'):'BAD_CURSOR')==='DATASET_LIMIT'?503:400 }}"
+            },
+            {
+              "id": "records",
+              "name": "records",
+              "type": "array",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.request.action==='list'?$json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).slice(($('הכנת מיפוי שרת וסמן עמוד בהקשר').first().json.cursor.offset ?? 0),($('הכנת מיפוי שרת וסמן עמוד בהקשר').first().json.cursor.offset ?? 0)+($('קבלת קלט מתהליך מורשה').first().json.request.pageSize ?? 25)):[] }}"
+            },
+            {
+              "id": "nextCursor",
+              "name": "nextCursor",
+              "type": "string",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.request.action==='list' && $json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length>(($('הכנת מיפוי שרת וסמן עמוד בהקשר').first().json.cursor.offset ?? 0)+($('קבלת קלט מתהליך מורשה').first().json.request.pageSize ?? 25))?JSON.stringify({actorId:$('קבלת קלט מתהליך מורשה').first().json.request.actorId,table:$('קבלת קלט מתהליך מורשה').first().json.request.table,search:$('קבלת קלט מתהליך מורשה').first().json.request.search ?? '',status:$('קבלת קלט מתהליך מורשה').first().json.request.status ?? '',pageSize:($('קבלת קלט מתהליך מורשה').first().json.request.pageSize ?? 25),offset:($('הכנת מיפוי שרת וסמן עמוד בהקשר').first().json.cursor.offset ?? 0)+($('קבלת קלט מתהליך מורשה').first().json.request.pageSize ?? 25)}).base64Encode():'' }}"
+            },
+            {
+              "id": "total",
+              "name": "total",
+              "type": "number",
+              "value": "={{ $json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length }}"
+            },
+            {
+              "id": "data",
+              "name": "data",
+              "type": "object",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.request.action==='get'?($json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields)[0] ?? {}):{} }}"
+            },
+            {
+              "id": "error",
+              "name": "error",
+              "type": "object",
+              "value": "={{ ($json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length<=5000 && ($('קבלת קלט מתהליך מורשה').first().json.request.action!=='get' || $json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length===1) && ($('קבלת קלט מתהליך מורשה').first().json.request.action!=='list' || ($('הכנת מיפוי שרת וסמן עמוד בהקשר').first().json.cursor.offset ?? 0)<=Math.max(0,$json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length-1)))?{}:{code:($json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length>5000?'DATASET_LIMIT':$('קבלת קלט מתהליך מורשה').first().json.request.action==='get'?($json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length===0?'NOT_FOUND':'CONFLICT'):'BAD_CURSOR'),message:($json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length>5000?'DATASET_LIMIT':$('קבלת קלט מתהליך מורשה').first().json.request.action==='get'?($json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length===0?'NOT_FOUND':'CONFLICT'):'BAD_CURSOR')==='NOT_FOUND'?'הרשומה לא נמצאה':'לא ניתן להשלים את הקריאה עם הסמן או הנתונים האלה',retryable:($json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length>5000?'DATASET_LIMIT':$('קבלת קלט מתהליך מורשה').first().json.request.action==='get'?($json.records.flatMap(page=>page.records ?? []).filter(r=>typeof r.id==='string' && r.fields).length===0?'NOT_FOUND':'CONFLICT'):'BAD_CURSOR')==='DATASET_LIMIT'} }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "0cae3b27-6c33-54a0-9ff0-5d253cd1b953",
+      "name": "דחיית סמן עמוד שהועבר מהקשר אחר",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1800,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "requestId",
+              "name": "requestId",
+              "type": "string",
+              "value": "={{ String($execution.id) }}"
+            },
+            {
+              "id": "httpStatus",
+              "name": "httpStatus",
+              "type": "number",
+              "value": 400
+            },
+            {
+              "id": "error",
+              "name": "error",
+              "type": "object",
+              "value": {
+                "code": "BAD_CURSOR",
+                "message": "סמן העמוד אינו מתאים למסננים או אינו תקין",
+                "retryable": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ebc853fc-6484-580c-b31e-135df4844f54",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • קריאה חיפוש ועימוד לממשק\nטבלה ושדות ממיפוי שרת סגור. חיפוש מוכנס כמחרוזת מצוטטת, לא כנוסחה מהדפדפן. קורא דרך עימוד native עד 5001 רשומות ומסרב לתוצאה מעל 5000; מתאים להיקף הדמו, לא יומרה לסריקה בלתי מוגבלת. סמן base64 מכיל offset והקשר משתמש/טבלה/מסננים/גודל; אינו credential או חתימה. מיון מזהה עסקי, get מחזיר 404/409 במפורש.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "הכנת מיפוי שרת וסמן עמוד בהקשר",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הכנת מיפוי שרת וסמן עמוד בהקשר": {
+      "main": [
+        [
+          {
+            "node": "הסמן שייך לאותו משתמש טבלה ומסננים",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "דחיית סמן עמוד שהועבר מהקשר אחר",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הסמן שייך לאותו משתמש טבלה ומסננים": {
+      "main": [
+        [
+          {
+            "node": "קריאת Airtable עם טבלה ושדות מתוך שרת",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "דחיית סמן עמוד שהועבר מהקשר אחר",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת Airtable עם טבלה ושדות מתוך שרת": {
+      "main": [
+        [
+          {
+            "node": "איסוף רשומות ללא גוף שגיאת ספק",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "איסוף רשומות ללא גוף שגיאת ספק": {
+      "main": [
+        [
+          {
+            "node": "החזרת עמוד מוגבל או רשומה עסקית",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolApiRecords01",
+  "active": false
+}

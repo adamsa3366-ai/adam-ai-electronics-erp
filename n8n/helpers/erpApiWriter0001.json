@@ -1,0 +1,335 @@
+{
+  "name": "ERP • כתיבת API עם נעילה ושחרור מובטח",
+  "nodes": [
+    {
+      "id": "7006165e-993e-5d30-a48d-20f9f9e5b9ff",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "request",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d48e803e-0b5a-512b-8fd6-0b607c3ab75b",
+      "name": "תפיסת כותב משותף לכל טבלאות העסק",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolAcquire000001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "purpose": "base44-api-write"
+          },
+          "schema": [
+            {
+              "id": "purpose",
+              "displayName": "purpose",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "18cc7085-2228-5a51-857f-0609e95ecd25",
+      "name": "רק בעל הנעילה ממשיך לכתיבה",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.acquired===true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ae38e448-1d3b-52d1-bf93-455bbdf5c1b7",
+      "name": "אימות וביצוע בקשה אחת",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiWriteCheck"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "request": "={{ $('קבלת קלט מתהליך מורשה').first().json.request }}",
+            "leaseOwner": "={{ $json.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "request",
+              "displayName": "request",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "f0c29b25-179c-5b54-a77a-c548edaace1f",
+      "name": "שחרור כותב אחרי הצלחה או כשל",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolWriterFinish1"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "leaseOwner": "={{ $('תפיסת כותב משותף לכל טבלאות העסק').first().json.leaseOwner }}",
+            "result": "={{ $json }}"
+          },
+          "schema": [
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "result",
+              "displayName": "result",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "737b532e-7aab-56d1-b507-099287420091",
+      "name": "תוצאת כתיבה מאושרת בלי פרטי שגיאה גולמיים",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify($json.leaseReleased===true && typeof $json.result?.ok==='boolean'?$json.result:{ok:false,httpStatus:503,requestId:String($execution.id),error:{code:'UPSTREAM_UNAVAILABLE',message:'הפעולה לא הושלמה. אפשר לנסות שוב עם אותה בקשה.',retryable:true} }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "0939c0c5-2805-5a61-8c1a-c3541f7fbe65",
+      "name": "הכותב תפוס ואין שינוי נתונים",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1800,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "requestId",
+              "name": "requestId",
+              "type": "string",
+              "value": "={{ String($execution.id) }}"
+            },
+            {
+              "id": "httpStatus",
+              "name": "httpStatus",
+              "type": "number",
+              "value": 409
+            },
+            {
+              "id": "error",
+              "name": "error",
+              "type": "object",
+              "value": {
+                "code": "LOCK_BUSY",
+                "message": "מתבצעת כתיבה אחרת. אפשר לנסות שוב עם אותה בקשה.",
+                "retryable": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "36e993c5-8e28-5047-a252-e35749295149",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • כתיבת API עם נעילה ושחרור מובטח\nכניסת כתיבה פנימית אחרי header ובעלים. תפיסה ועדכון גרסה/בקשה נעשים תחת כותב משותף עם החשבוניות; שחרור owner גם בכשל מסודר. כשל לא מובנה מנוקה ל־503, לא הצלחה. קריסה קשה מסתמכת על TTL ויומן שחזור; אין טענה למנעול מול עריכה ידנית ישירה ב־Airtable.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "תפיסת כותב משותף לכל טבלאות העסק",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "תפיסת כותב משותף לכל טבלאות העסק": {
+      "main": [
+        [
+          {
+            "node": "רק בעל הנעילה ממשיך לכתיבה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "רק בעל הנעילה ממשיך לכתיבה": {
+      "main": [
+        [
+          {
+            "node": "אימות וביצוע בקשה אחת",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "הכותב תפוס ואין שינוי נתונים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "אימות וביצוע בקשה אחת": {
+      "main": [
+        [
+          {
+            "node": "שחרור כותב אחרי הצלחה או כשל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שחרור כותב אחרי הצלחה או כשל": {
+      "main": [
+        [
+          {
+            "node": "תוצאת כתיבה מאושרת בלי פרטי שגיאה גולמיים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolApiWriter0001",
+  "active": false
+}

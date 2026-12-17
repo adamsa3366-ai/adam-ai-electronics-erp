@@ -1,0 +1,365 @@
+{
+  "name": "ERP • WF4a • פנייה מכירתית אחת",
+  "nodes": [
+    {
+      "id": "815e4eaa-f289-5846-961f-e07dfa79f7d6",
+      "name": "בחירת פנייה בכל שלוש שעות",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "579f1652-1a4f-5dbf-b6f3-821acf65c8ac",
+      "name": "נעילת כתיבה לפני בחירת ליד",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolAcquire000001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "purpose": "sales-outreach"
+          },
+          "schema": [
+            {
+              "id": "purpose",
+              "displayName": "purpose",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "01c9ed2b-c6fa-5b32-bc62-686bcc219ce0",
+      "name": "הנעילה פנויה לפנייה אחת",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.acquired===true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "0f02660a-98ba-5160-be49-8de5e7b9da15",
+      "name": "בחירת ליד מאושר או המשך פנייה קיימת",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolSalesSelect1"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "leaseOwner": "={{ $json.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "52b63213-0a8f-575a-ab7c-5ec73dbcba79",
+      "name": "סוכן מכירות • AI Agent ושליחה מבוקרת",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolSalesRun001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead": "={{ $json.lead }}",
+            "job": "={{ $json.job }}",
+            "leaseOwner": "={{ $json.leaseOwner }}",
+            "active": "={{ $json.active }}"
+          },
+          "schema": [
+            {
+              "id": "lead",
+              "displayName": "lead",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "job",
+              "displayName": "job",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "active",
+              "displayName": "active",
+              "type": "boolean",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "2c3b22df-84e9-55f1-be50-4b9ffd063dbc",
+      "name": "שחרור הנעילה גם במקרה של כשל",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolWriterFinish1"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "leaseOwner": "={{ $('נעילת כתיבה לפני בחירת ליד').first().json.leaseOwner }}",
+            "result": "={{ $json }}"
+          },
+          "schema": [
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "result",
+              "displayName": "result",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "54de2de6-b702-5f05-9572-be91efa3a83f",
+      "name": "סיכום הפנייה או הסיבה לדחייה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1800,
+        300
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify($json.acquired===false ? {ok:true,noWork:true,reason:'LOCK_BUSY'} : ($json.leaseReleased===true && typeof $json.result?.ok==='boolean' ? $json.result : {ok:false,error:{code:'SALES_OUTREACH_FAILED',retryable:true} })) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "42047455-e67b-5536-bf04-649e7b1b156c",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        20
+      ],
+      "parameters": {
+        "content": "## WF4a • פנייה מכירתית אחת\nכל שלוש שעות נבחר לכל היותר ליד מאושר אחד. [פתיחת סוכן המכירות AI Agent](/workflow/schoolSalesAgent) · טיוטה קיימת נשמרת לשימוש חוזר. השליחה כפופה לבדיקת נמען.",
+        "width": 800,
+        "height": 200,
+        "color": 4
+      }
+    }
+  ],
+  "connections": {
+    "בחירת פנייה בכל שלוש שעות": {
+      "main": [
+        [
+          {
+            "node": "נעילת כתיבה לפני בחירת ליד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "נעילת כתיבה לפני בחירת ליד": {
+      "main": [
+        [
+          {
+            "node": "הנעילה פנויה לפנייה אחת",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הנעילה פנויה לפנייה אחת": {
+      "main": [
+        [
+          {
+            "node": "בחירת ליד מאושר או המשך פנייה קיימת",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "סיכום הפנייה או הסיבה לדחייה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בחירת ליד מאושר או המשך פנייה קיימת": {
+      "main": [
+        [
+          {
+            "node": "סוכן מכירות • AI Agent ושליחה מבוקרת",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "שחרור הנעילה גם במקרה של כשל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סוכן מכירות • AI Agent ושליחה מבוקרת": {
+      "main": [
+        [
+          {
+            "node": "שחרור הנעילה גם במקרה של כשל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שחרור הנעילה גם במקרה של כשל": {
+      "main": [
+        [
+          {
+            "node": "סיכום הפנייה או הסיבה לדחייה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolWF4a",
+  "active": false
+}

@@ -1,0 +1,335 @@
+{
+  "name": "ERP • בחירת חשבונית אחת מהתור",
+  "nodes": [
+    {
+      "id": "5bef82aa-f96e-5431-955d-4e9bdcb6ed5c",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "cd703d8f-3923-507f-8a4b-ba45035dd2d1",
+      "name": "קריאת המסמך שבתהליך מתוך המונה",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_OPERATIONS_LOCKS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "lockKey",
+              "condition": "eq",
+              "keyValue": "erp-single-writer"
+            },
+            {
+              "keyName": "leaseOwner",
+              "condition": "eq",
+              "keyValue": "={{ $json.leaseOwner }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      }
+    },
+    {
+      "id": "8193a71c-0fbb-5b34-9041-73e08adca338",
+      "name": "בחירת מסמך קיים או ראשון בתור",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Invoices"
+        },
+        "filterByFormula": "={{ $json.inFlightInvoiceRecordId ? 'RECORD_ID()='+JSON.stringify($json.inFlightInvoiceRecordId) : \"OR({Status}='new',{Status}='queued')\" }}",
+        "returnAll": false,
+        "limit": 1,
+        "options": {},
+        "sort": {
+          "property": [
+            {
+              "field": "Status",
+              "direction": "desc"
+            },
+            {
+              "field": "Created",
+              "direction": "asc"
+            },
+            {
+              "field": "InvoiceId",
+              "direction": "asc"
+            }
+          ]
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "14ebf64d-c02f-560e-84f2-f57d3ec10540",
+      "name": "נמצא מסמך אחד לטיפול",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ typeof $json.id==='string' && /^rec[A-Za-z0-9]+$/.test($json.id) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "5b21dc51-6fbb-5497-be8d-6c444136f974",
+      "name": "עיבוד מסמך אחד ללא מקביליות",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolInvoiceProcess"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoiceRecordId": "={{ $json.id }}",
+            "leaseOwner": "={{ $('קבלת קלט מתהליך מורשה').first().json.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "invoiceRecordId",
+              "displayName": "invoiceRecordId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "b50a31bb-3042-56c6-bde9-c403b784fa61",
+      "name": "תור ריק ללא מסמך או קריאת מודל",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "id": "noWork",
+              "name": "noWork",
+              "type": "boolean",
+              "value": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "0e3d68c1-41f2-5ce8-9be6-9209c8e4fd35",
+      "name": "כשל גלוי שמצריך בדיקת תהליך",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1800,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "error",
+              "name": "error",
+              "type": "object",
+              "value": {
+                "code": "INVOICE_WORKER_FAILED",
+                "message": "עיבוד החשבונית נעצר. מזהי השמירה והמשלוח נשמרו לבדיקה.",
+                "retryable": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4660bbb8-9ce0-5866-b648-623bfe4c46ad",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • בחירת חשבונית אחת מהתור\nמטפל תחילה ב־inFlight כדי לשחזר אותו מסמך. אחרת בוחר new/queued לפי Created; כך גם אירוע יצירה שהוחמץ בזמן נעילה מטופל. תור ריק אינו מפעיל מודל. שגיאת עבודה נשארת גלויה; אין דילוג אוטומטי על מסמך תקול שנמצא בתהליך.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "קריאת המסמך שבתהליך מתוך המונה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת המסמך שבתהליך מתוך המונה": {
+      "main": [
+        [
+          {
+            "node": "בחירת מסמך קיים או ראשון בתור",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בחירת מסמך קיים או ראשון בתור": {
+      "main": [
+        [
+          {
+            "node": "נמצא מסמך אחד לטיפול",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "נמצא מסמך אחד לטיפול": {
+      "main": [
+        [
+          {
+            "node": "עיבוד מסמך אחד ללא מקביליות",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "תור ריק ללא מסמך או קריאת מודל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "עיבוד מסמך אחד ללא מקביליות": {
+      "main": [
+        [],
+        [
+          {
+            "node": "כשל גלוי שמצריך בדיקת תהליך",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolInvoiceSelect",
+  "active": false
+}

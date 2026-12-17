@@ -1,0 +1,259 @@
+{
+  "name": "ERP • שחזור בקשה שהושלמה בלי כתיבה",
+  "nodes": [
+    {
+      "id": "9eb1875e-aabd-5d77-a997-26ac49ab8ed1",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "context",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "aae0f00f-e894-5a4f-b7d0-653721e6116f",
+      "name": "קריאת הרשומה הנוכחית מהמקור היחיד",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiFind0001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "table": "={{ $json.context.meta.table }}",
+            "businessId": "={{ $json.context.meta.businessId }}"
+          },
+          "schema": [
+            {
+              "id": "table",
+              "displayName": "table",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "businessId",
+              "displayName": "businessId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "ad85aa01-5230-5d9b-9381-615523d37f35",
+      "name": "בקשה הושלמה והרשומה עדיין יחידה",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.count===1 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ff24d5ac-f6e6-50ce-83d7-9cae4168b2d2",
+      "name": "שחזור תשובה עם מזהה מסמך קשור אם נדרש",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiReplayData1"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ $('קבלת קלט מתהליך מורשה').first().json.context }}",
+            "record": "={{ $json.record }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "record",
+              "displayName": "record",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "01ea6408-d857-5369-8291-6e69c353a064",
+      "name": "בקשה הושלמה אך הרשומה דורשת בדיקה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "requestId",
+              "name": "requestId",
+              "type": "string",
+              "value": "={{ String($execution.id) }}"
+            },
+            {
+              "id": "httpStatus",
+              "name": "httpStatus",
+              "type": "number",
+              "value": 409
+            },
+            {
+              "id": "error",
+              "name": "error",
+              "type": "object",
+              "value": {
+                "code": "CONFLICT",
+                "message": "הבקשה כבר בוצעה, אך הרשומה אינה זמינה באופן ייחודי. אין ליצור אותה שוב.",
+                "retryable": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c776add3-5bb3-58e4-90e0-45cab6b7c5e3",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • שחזור בקשה שהושלמה בלי כתיבה\nמשתמש במזהה העסקי שנשמר, אך תמיד קורא נתונים מעודכנים מ־Airtable. אינו דורס עריכות מאוחרות, לא משחזר מעבר מצב ולא שולח מייל נוסף. רשומה שנעלמה או הוכפלה מובילה ל־409.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "קריאת הרשומה הנוכחית מהמקור היחיד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת הרשומה הנוכחית מהמקור היחיד": {
+      "main": [
+        [
+          {
+            "node": "בקשה הושלמה והרשומה עדיין יחידה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בקשה הושלמה והרשומה עדיין יחידה": {
+      "main": [
+        [
+          {
+            "node": "שחזור תשובה עם מזהה מסמך קשור אם נדרש",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "בקשה הושלמה אך הרשומה דורשת בדיקה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolApiWriteAgain",
+  "active": false
+}

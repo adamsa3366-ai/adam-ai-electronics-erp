@@ -1,0 +1,364 @@
+{
+  "name": "ERP • קליטת ליד חדש ובדיקת כפילות",
+  "nodes": [
+    {
+      "id": "a65e0d39-a5fa-557e-b63c-c6c5fd7c6b13",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7cc597ef-e315-501a-95e0-d9d7d9c39108",
+      "name": "קריאת ליד חדש אחד לפי זמן יצירה",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Leads"
+        },
+        "filterByFormula": "{Status}=\"new\"",
+        "returnAll": false,
+        "limit": 1,
+        "sort": {
+          "property": [
+            {
+              "field": "Created",
+              "direction": "asc"
+            },
+            {
+              "field": "LeadId",
+              "direction": "asc"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "8b66644c-8b07-52ff-83ab-dbef86ad4f23",
+      "name": "יש ליד חדש לעיבוד",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ Boolean($json.id) && $json.fields?.Status==='new' && Number.isSafeInteger(Number($json.fields?.Version ?? 1)) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "655dcbb5-bc95-51d8-b566-714a72a7e21f",
+      "name": "חיפוש הליד הוותיק ביותר עם אותו אימייל",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Leads"
+        },
+        "filterByFormula": "={{ 'LOWER(TRIM({Email}))='+JSON.stringify(String($json.fields?.Email ?? '').trim().toLowerCase()) }}",
+        "returnAll": false,
+        "limit": 1,
+        "sort": {
+          "property": [
+            {
+              "field": "Created",
+              "direction": "asc"
+            },
+            {
+              "field": "LeadId",
+              "direction": "asc"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "df01b3e6-2510-5011-88bc-dcab98e229af",
+      "name": "קביעת מצב הליד לפי האימייל וחסימת הפניות",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "recordId",
+              "name": "recordId",
+              "type": "string",
+              "value": "={{ $('קריאת ליד חדש אחד לפי זמן יצירה').first().json.id ?? '' }}"
+            },
+            {
+              "id": "fields",
+              "name": "fields",
+              "type": "object",
+              "value": "={{ {LeadId:$('קריאת ליד חדש אחד לפי זמן יצירה').first().json.fields?.LeadId || ('LEAD-'+($('קריאת ליד חדש אחד לפי זמן יצירה').first().json.id ?? '')),NormalizedEmail:String($('קריאת ליד חדש אחד לפי זמן יצירה').first().json.fields?.Email ?? '').trim().toLowerCase(),Status:!(typeof $('קריאת ליד חדש אחד לפי זמן יצירה').first().json.fields?.Name==='string' && $('קריאת ליד חדש אחד לפי זמן יצירה').first().json.fields.Name.trim().length>0 && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String($('קריאת ליד חדש אחד לפי זמן יצירה').first().json.fields?.Email ?? '').trim()))?'error':$('קריאת ליד חדש אחד לפי זמן יצירה').first().json.fields.DoNotContact===true?'unsubscribed':$json.id===$('קריאת ליד חדש אחד לפי זמן יצירה').first().json.id?'ready':'duplicate',ErrorMessage:!(typeof $('קריאת ליד חדש אחד לפי זמן יצירה').first().json.fields?.Name==='string' && $('קריאת ליד חדש אחד לפי זמן יצירה').first().json.fields.Name.trim().length>0 && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String($('קריאת ליד חדש אחד לפי זמן יצירה').first().json.fields?.Email ?? '').trim()))?'שם או כתובת אימייל חסרים או שגויים.':($('קריאת ליד חדש אחד לפי זמן יצירה').first().json.fields?.DoNotContact===true?'':$json.id!==$('קריאת ליד חדש אחד לפי זמן יצירה').first().json.id?'קיימת רשומה קודמת עם אותו אימייל.':''),Version:Number($('קריאת ליד חדש אחד לפי זמן יצירה').first().json.fields?.Version ?? 1)+1} }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2b775c17-2bc6-5e74-8f21-2dbbbe37008a",
+      "name": "שמירת מצב הליד תחת אותו כותב",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiPersist01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "table": "Leads",
+            "create": false,
+            "recordId": "={{ $json.recordId }}",
+            "fields": "={{ $json.fields }}",
+            "leaseOwner": "={{ $('קבלת קלט מתהליך מורשה').first().json.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "table",
+              "displayName": "table",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "create",
+              "displayName": "create",
+              "type": "boolean",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recordId",
+              "displayName": "recordId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fields",
+              "displayName": "fields",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "153c0486-9fe6-5288-ac70-b2643ea5154d",
+      "name": "אין ליד חדש ואין צורך במודל",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1800,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "id": "processed",
+              "name": "processed",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "modelCalls",
+              "name": "modelCalls",
+              "type": "number",
+              "value": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "043ae560-653f-56e9-b42a-7bbee13b1324",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • קליטת ליד חדש ובדיקת כפילות\nקורא ליד אחד תחת נעילת כתיבה. מחפש את הרשומה הוותיקה לפי אותו אימייל אחרי נרמול. ליד חסום מסומן כהוסר מפניות. אם התור ריק אין חיפוש כפילות ואין כתיבה.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "קריאת ליד חדש אחד לפי זמן יצירה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת ליד חדש אחד לפי זמן יצירה": {
+      "main": [
+        [
+          {
+            "node": "יש ליד חדש לעיבוד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "יש ליד חדש לעיבוד": {
+      "main": [
+        [
+          {
+            "node": "חיפוש הליד הוותיק ביותר עם אותו אימייל",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "אין ליד חדש ואין צורך במודל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "חיפוש הליד הוותיק ביותר עם אותו אימייל": {
+      "main": [
+        [
+          {
+            "node": "קביעת מצב הליד לפי האימייל וחסימת הפניות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קביעת מצב הליד לפי האימייל וחסימת הפניות": {
+      "main": [
+        [
+          {
+            "node": "שמירת מצב הליד תחת אותו כותב",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolLeadScan0001",
+  "active": false
+}

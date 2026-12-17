@@ -1,0 +1,254 @@
+{
+  "name": "ERP • ניתוב חיפוש למקורות העסק",
+  "nodes": [
+    {
+      "id": "c44382a4-a843-5173-a720-a60317974e54",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "question",
+              "type": "string"
+            },
+            {
+              "name": "domain",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "690f276f-c221-593b-b0e7-dbe3a783995c",
+      "name": "בחירת מקור מידע מורשה",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "policy",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.domain }}",
+                    "rightValue": "policy",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "products",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.domain }}",
+                    "rightValue": "products",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "945a01ee-0bf2-5fc6-8d07-45093dabd339",
+      "name": "חיפוש מדיניות בלבד",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolPolicySearch1"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "question": "={{ $json.question }}"
+          },
+          "schema": [
+            {
+              "id": "question",
+              "displayName": "question",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "d44c62fe-730a-55df-8c36-c2489d62ed9e",
+      "name": "חיפוש מוצרים בלבד",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolProductLookup"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "question": "={{ $json.question }}"
+          },
+          "schema": [
+            {
+              "id": "question",
+              "displayName": "question",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "9dc52c5f-dc1f-5241-90ef-0b1a32c80329",
+      "name": "דחיית מקור שאינו מורשה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "response",
+              "name": "response",
+              "type": "object",
+              "value": {
+                "sourceUnavailable": true,
+                "matches": [],
+                "error": "Unsupported knowledge domain"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "18a99594-e852-5b1c-966b-d70edf6329da",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • ניתוב חיפוש למקורות העסק\nקלט question ו־domain, המותר רק policy או products. מחזיר response של המקור שנבחר. כלי יחיד לסוכן; אין הרצת embeddings למוצר שמזוהה במדויק, ואין חיפוש קטלוג כשנשאלת רק מדיניות.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "בחירת מקור מידע מורשה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בחירת מקור מידע מורשה": {
+      "main": [
+        [
+          {
+            "node": "חיפוש מדיניות בלבד",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "חיפוש מוצרים בלבד",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "דחיית מקור שאינו מורשה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolKnowledgeTool",
+  "active": false
+}

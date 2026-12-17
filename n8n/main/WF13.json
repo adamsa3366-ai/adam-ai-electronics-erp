@@ -1,0 +1,188 @@
+{
+  "name": "ERP • WF13 • API מאומת לממשק Base44",
+  "nodes": [
+    {
+      "id": "46dfa80a-ffd0-5e0d-b7aa-29e50b4562eb",
+      "name": "בקשה מאומתת מ־Base44",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "school-erp-api-v1",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "1b5fd779-e5b8-5472-a004-0ad7bd79b869",
+      "name": "עיבוד בקשה דרך גבול שירות יחיד",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiRouter001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "request": "={{ $json.body && typeof $json.body==='object' && !Array.isArray($json.body)?$json.body:{} }}"
+          },
+          "schema": [
+            {
+              "id": "request",
+              "displayName": "request",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "d4f07088-b901-5bdb-a8f6-74410b33f507",
+      "name": "שגיאת שירות ללא חשיפת פרטי ספק",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        760,
+        540
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "requestId",
+              "name": "requestId",
+              "type": "string",
+              "value": "={{ String($execution.id) }}"
+            },
+            {
+              "id": "httpStatus",
+              "name": "httpStatus",
+              "type": "number",
+              "value": 503
+            },
+            {
+              "id": "error",
+              "name": "error",
+              "type": "object",
+              "value": {
+                "code": "UPSTREAM_UNAVAILABLE",
+                "message": "לא ניתן להשלים את הפעולה כעת.",
+                "retryable": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fa74a181-508f-543b-ac7f-e5369fe9d63c",
+      "name": "החזרת JSON ומצב HTTP מסודר",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {...$json,httpStatus:undefined,route:undefined,writesEnabled:true} }}",
+        "options": {
+          "responseCode": "={{ $json.httpStatus ?? 503 }}"
+        }
+      }
+    },
+    {
+      "id": "b76310cc-3149-53b9-8a47-34dd538ff1a2",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        20
+      ],
+      "parameters": {
+        "content": "## WF13 • API מאומת לממשק Base44\nבקשה מאומתת מ־Base44 ← [ניתוב](/workflow/schoolApiRouter001) לקריאה, כתיבה או [סוכן שירות AI Agent](/workflow/schoolServiceAgent) ← תשובת JSON.",
+        "width": 800,
+        "height": 200,
+        "color": 4
+      }
+    }
+  ],
+  "connections": {
+    "בקשה מאומתת מ־Base44": {
+      "main": [
+        [
+          {
+            "node": "עיבוד בקשה דרך גבול שירות יחיד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "עיבוד בקשה דרך גבול שירות יחיד": {
+      "main": [
+        [
+          {
+            "node": "החזרת JSON ומצב HTTP מסודר",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "שגיאת שירות ללא חשיפת פרטי ספק",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שגיאת שירות ללא חשיפת פרטי ספק": {
+      "main": [
+        [
+          {
+            "node": "החזרת JSON ומצב HTTP מסודר",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolWF13",
+  "active": false
+}

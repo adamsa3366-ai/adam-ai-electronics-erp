@@ -1,0 +1,149 @@
+{
+  "name": "ERP • שחרור נעילה והחזרת תוצאה",
+  "nodes": [
+    {
+      "id": "5d784dff-0d59-57c7-8659-bb7cc663e3ab",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            },
+            {
+              "name": "result",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fba421c0-6d2f-56d9-99b7-ac63412a5214",
+      "name": "שחרור רק של הנעילה שלנו",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolRelease000001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "leaseOwner": "={{ $json.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "d8154d8a-64d8-567e-a5ea-267eda2bec8e",
+      "name": "החזרת תוצאה ושחרור נעילה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.result.ok!==false && (!$('קבלת קלט מתהליך מורשה').first().json.result.error || (typeof $('קבלת קלט מתהליך מורשה').first().json.result.error==='object' && Object.keys($('קבלת קלט מתהליך מורשה').first().json.result.error).length===0)) && $json.released===true }}"
+            },
+            {
+              "id": "result",
+              "name": "result",
+              "type": "object",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.result }}"
+            },
+            {
+              "id": "leaseReleased",
+              "name": "leaseReleased",
+              "type": "boolean",
+              "value": "={{ $json.released===true }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b10c34d7-840a-5fc0-97ce-efff3745bf91",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • שחרור נעילה והחזרת תוצאה\nמסיים הצלחה או כשל מובנה בלי לשחרר כותב אחר. אינו מתיר false success כשהשחרור לא אושר. קריסת תהליך לפני סוף המסלול נשענת על תוקף הנעילה ועל checkpoints.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "שחרור רק של הנעילה שלנו",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שחרור רק של הנעילה שלנו": {
+      "main": [
+        [
+          {
+            "node": "החזרת תוצאה ושחרור נעילה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolWriterFinish1",
+  "active": false
+}

@@ -1,0 +1,274 @@
+{
+  "name": "ERP • זיהוי תשובה ובקשת הסרה מפורשת",
+  "nodes": [
+    {
+      "id": "3cbe2f85-c3fd-5a49-aa11-f1bb771c00e3",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "message",
+              "type": "object"
+            },
+            {
+              "name": "job",
+              "type": "object"
+            },
+            {
+              "name": "lead",
+              "type": "object"
+            },
+            {
+              "name": "leadCount",
+              "type": "number"
+            },
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b946490a-bdb9-5033-aca3-6e37af3837f2",
+      "name": "קריאת שולח ותוכן חדש בלבד",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "input",
+              "name": "input",
+              "type": "object",
+              "value": "={{ $json }}"
+            },
+            {
+              "id": "sender",
+              "name": "sender",
+              "type": "string",
+              "value": "={{ String($json.message.from?.value?.[0]?.address ?? (typeof $json.message.from==='string'?$json.message.from.match(/<?([^<>\\s]+@[^<>\\s]+)>?\\s*$/)?.[1]:'') ?? '').trim().toLowerCase() }}"
+            },
+            {
+              "id": "text",
+              "name": "text",
+              "type": "string",
+              "value": "={{ String($json.message.text ?? '').slice(0,16000).split(/\\nOn .+wrote:|\\nבתאריך .+כתב|\\n>|\\n_{3,}|\\n-{2,}\\s*(?:Original Message|Forwarded message)|\\nמאת:/i)[0] }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c57fdfc6-7595-5e3e-bcf3-0174ad79a8bb",
+      "name": "אימות השולח וזיהוי בקשת הסרה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "input",
+              "name": "input",
+              "type": "object",
+              "value": "={{ $json.input }}"
+            },
+            {
+              "id": "known",
+              "name": "known",
+              "type": "boolean",
+              "value": "={{ $json.input.leadCount===1 && $json.input.lead.id===$json.input.job.leadRecordId && typeof $json.input.message.id==='string' && $json.input.message.id!==$json.input.job.gmailMessageId && $json.input.message.threadId===$json.input.job.gmailThreadId && $json.sender===String($json.input.lead.fields?.Email ?? '').trim().toLowerCase() && $json.sender===\"owner@example.invalid\" && String($json.input.message.subject ?? '').includes('AAI-SALES-'+$json.input.job.jobKey) && typeof $json.input.message.text==='string' && $json.input.message.text.length<=100000 }}"
+            },
+            {
+              "id": "doNotContact",
+              "name": "doNotContact",
+              "type": "boolean",
+              "value": "={{ $json.input.lead.fields?.DoNotContact===true || $json.input.lead.fields?.Status==='unsubscribed' || (/(^|\\n)\\s*(?:(?:נא|please)\\s+)?(?:הסר(?:\\s+אותי)?|להסיר(?:\\s+אותי)?|unsubscribe|remove\\s+me|stop)(?:\\s+מהרשימה|\\s+from\\s+(?:the\\s+)?list)?\\s*[.!]?\\s*(?:\\n|$)/i.test($json.text)) }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a8f694b9-55b9-5caa-bf5d-eb20e81ee38d",
+      "name": "קביעת המצב להסרה או לתשובה רגילה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "input",
+              "name": "input",
+              "type": "object",
+              "value": "={{ $json.input }}"
+            },
+            {
+              "id": "known",
+              "name": "known",
+              "type": "boolean",
+              "value": "={{ $json.known }}"
+            },
+            {
+              "id": "doNotContact",
+              "name": "doNotContact",
+              "type": "boolean",
+              "value": "={{ $json.doNotContact }}"
+            },
+            {
+              "id": "status",
+              "name": "status",
+              "type": "string",
+              "value": "={{ $json.doNotContact ? 'unsubscribed' : ($json.input.lead.fields?.Status==='closed' ? 'closed' : 'replied') }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "15edc22e-defb-5feb-a62a-3abc6e6cb342",
+      "name": "תכנון תשובה או הסרה בלי ניתוח מודל",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "known",
+              "name": "known",
+              "type": "boolean",
+              "value": "={{ $json.known }}"
+            },
+            {
+              "id": "already",
+              "name": "already",
+              "type": "boolean",
+              "value": "={{ $json.input.lead.fields?.Status===$json.status && Boolean($json.input.lead.fields?.DoNotContact)===$json.doNotContact }}"
+            },
+            {
+              "id": "recordId",
+              "name": "recordId",
+              "type": "string",
+              "value": "={{ $json.input.lead.id ?? '' }}"
+            },
+            {
+              "id": "messageId",
+              "name": "messageId",
+              "type": "string",
+              "value": "={{ $json.input.message.id ?? '' }}"
+            },
+            {
+              "id": "leaseOwner",
+              "name": "leaseOwner",
+              "type": "string",
+              "value": "={{ $json.input.leaseOwner }}"
+            },
+            {
+              "id": "fields",
+              "name": "fields",
+              "type": "object",
+              "value": "={{ {Status:$json.status,DoNotContact:$json.doNotContact,Version:Number($json.input.lead.fields?.Version ?? 0)+1,ErrorMessage:''} }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "69f49556-d366-552c-912c-032d7fe4211b",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • זיהוי תשובה ובקשת הסרה מפורשת\nמזהה את השולח לפי כתובת, שרשור ומזהה הודעה. רק שורת הסרה מפורשת בטקסט החדש חוסמת פניות. תשובה שחזרה על מצב שכבר נשמר אינה מגדילה את הגרסה.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "קריאת שולח ותוכן חדש בלבד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת שולח ותוכן חדש בלבד": {
+      "main": [
+        [
+          {
+            "node": "אימות השולח וזיהוי בקשת הסרה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "אימות השולח וזיהוי בקשת הסרה": {
+      "main": [
+        [
+          {
+            "node": "קביעת המצב להסרה או לתשובה רגילה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קביעת המצב להסרה או לתשובה רגילה": {
+      "main": [
+        [
+          {
+            "node": "תכנון תשובה או הסרה בלי ניתוח מודל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolReplyPlan001",
+  "active": false
+}

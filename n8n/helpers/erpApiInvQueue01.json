@@ -1,0 +1,263 @@
+{
+  "name": "ERP • אישור מסמך לתור תחת אותה נעילה",
+  "nodes": [
+    {
+      "id": "44548a68-89cf-5cf8-ac41-bcb18ed33cad",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "context",
+              "type": "object"
+            },
+            {
+              "name": "record",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8dc6a1b5-3152-50c3-8688-e1173ac4142a",
+      "name": "אימות מסמך ונמען לפני הכנסה לתור",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolInvoiceQueue01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoiceRecordId": "={{ $json.record.id }}",
+            "leaseOwner": "={{ $json.context.meta.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "invoiceRecordId",
+              "displayName": "invoiceRecordId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "0831cf17-d9bd-5356-9c04-895f2c0c00dc",
+      "name": "קריאת הגרסה המעודכנת אחרי אימות",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "get",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Invoices"
+        },
+        "id": "={{ $('קבלת קלט מתהליך מורשה').first().json.record.id }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "5f3d450f-3f74-54ea-bbcb-ee1f69fa6455",
+      "name": "אישור תור בלי להבטיח מסמך שטרם הופק",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "id": "requestId",
+              "name": "requestId",
+              "type": "string",
+              "value": "={{ String($execution.id) }}"
+            },
+            {
+              "id": "httpStatus",
+              "name": "httpStatus",
+              "type": "number",
+              "value": 202
+            },
+            {
+              "id": "data",
+              "name": "data",
+              "type": "object",
+              "value": "={{ $json }}"
+            },
+            {
+              "id": "invoiceId",
+              "name": "invoiceId",
+              "type": "string",
+              "value": "={{ $json.fields.InvoiceId }}"
+            },
+            {
+              "id": "status",
+              "name": "status",
+              "type": "string",
+              "value": "={{ $json.fields.Status }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "9b67d6ac-360d-51bb-a0f6-44479c21e4a5",
+      "name": "דחיית מסמך לא תקין בלי חשיפת פרטי ספק",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "requestId",
+              "name": "requestId",
+              "type": "string",
+              "value": "={{ String($execution.id) }}"
+            },
+            {
+              "id": "httpStatus",
+              "name": "httpStatus",
+              "type": "number",
+              "value": "={{ String($json.error ?? '').includes('INVALID_INVOICE_OR_RECIPIENT')?422:503 }}"
+            },
+            {
+              "id": "error",
+              "name": "error",
+              "type": "object",
+              "value": "={{ {code:String($json.error ?? '').includes('INVALID_INVOICE_OR_RECIPIENT')?'INVOICE_VALIDATION_FAILED':'UPSTREAM_UNAVAILABLE',message:'המסמך לא אושר לתור. יש לבדוק עסקה, סכומים וכתובת נמען בדיקה מאושרת.',retryable:!String($json.error ?? '').includes('INVALID_INVOICE_OR_RECIPIENT')} }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7b82177d-a56f-53b8-a225-a1ad758c75ab",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • אישור מסמך לתור תחת אותה נעילה\nלא תופס נעילה שנייה; משתמש ב־owner של מתאם הכתיבה. קורא שוב גרסה ו־queued אחרי הצלחה ומחזיר HTTP 202. אינו מייצר URL, טוען שהופק מסמך או שולח מייל. error נכנס לתור רק מבקשה ידנית של API; המעבד האוטומטי לא בוחר אותו שוב מעצמו.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "אימות מסמך ונמען לפני הכנסה לתור",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "אימות מסמך ונמען לפני הכנסה לתור": {
+      "main": [
+        [
+          {
+            "node": "קריאת הגרסה המעודכנת אחרי אימות",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "דחיית מסמך לא תקין בלי חשיפת פרטי ספק",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת הגרסה המעודכנת אחרי אימות": {
+      "main": [
+        [
+          {
+            "node": "אישור תור בלי להבטיח מסמך שטרם הופק",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolApiInvQueue01",
+  "active": false
+}

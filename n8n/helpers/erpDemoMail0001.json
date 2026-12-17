@@ -1,0 +1,399 @@
+{
+  "name": "ERP • אישור הזמנה בדואר עם נקודת שחזור",
+  "nodes": [
+    {
+      "id": "dc9199c0-18b4-5761-bac6-a0761283289e",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "context",
+              "type": "object"
+            },
+            {
+              "name": "order",
+              "type": "object"
+            },
+            {
+              "name": "shipment",
+              "type": "object"
+            },
+            {
+              "name": "invoiceId",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "540c87e5-2672-5245-916a-83f730ab812d",
+      "name": "הכנת אישור הזמנה בלי פרטי כרטיס",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "document",
+              "name": "document",
+              "type": "object",
+              "value": "={{ {InvoiceRecordId:'ORDERCONF-'+$('קבלת קלט מתהליך מורשה').first().json.order.fields.OrderId,InvoiceId:'ORDERCONF-'+$('קבלת קלט מתהליך מורשה').first().json.order.fields.OrderId,OrderNumber:$('קבלת קלט מתהליך מורשה').first().json.order.fields.OrderNumber,CustomerEmail:$('קבלת קלט מתהליך מורשה').first().json.order.fields.PayerEmail,ConfirmationHtml:((o,s)=>{const e=v=>String(v ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\\\"','&quot;');const m=v=>Number(v).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2});return '<div dir=\"rtl\" style=\"font-family:Arial,sans-serif;max-width:640px;margin:auto;line-height:1.9;color:#173f57\"><h1>Adam AI Electronics</h1><h2>אישור הזמנה '+e(o.OrderNumber)+'</h2><p>שלום '+e(o.PayerName)+', הזמנת הדמו התקבלה והתשלום המדומה אושר.</p><table style=\"width:100%;border-collapse:collapse\"><tr><th>מוצר</th><th>כמות</th><th>סכום</th></tr>'+JSON.parse(o.LineItemsJson).map(l=>'<tr><td>'+e(l.Name)+'</td><td>'+l.Quantity+'</td><td>'+m(l.UnitPriceAgorot*l.Quantity/100)+' ₪</td></tr>').join('')+'</table><p>לפני מע״מ: '+m(o.Amount)+' ₪<br>מע״מ: '+m(o.VatAmount)+' ₪<br><strong>סך הכל כולל מע״מ: '+m(o.Total)+' ₪</strong></p><p>מצב: שולם בדמו<br>אסמכתה: '+e(o.PaymentReference)+'</p><h3>משלוח דמו</h3><p>'+e(o.ShippingAddress)+'<br>מספר מעקב פיקטיבי: '+e(s.TrackingNumber)+'<br>סטטוס: נוצרה רשומת משלוח דמו</p><p>החשבונית הלימודית מופקת ונשלחת בנפרד באופן אוטומטי.</p><p style=\"border-top:1px solid #ddd;padding-top:16px;font-size:12px\">הדגמה בלבד — לא בוצע חיוב, לא הוזמן משלוח ואין כאן אישור לתקבול אמיתי.</p></div>' })($('קבלת קלט מתהליך מורשה').first().json.order.fields,$('קבלת קלט מתהליך מורשה').first().json.shipment.fields)} }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "10b9ed19-7012-5101-a0d5-dede602e57b0",
+      "name": "חתימת תוכן קבועה לאישור ההזמנה",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "action": "hash",
+        "binaryData": false,
+        "type": "SHA256",
+        "value": "={{ JSON.stringify($json.document) }}",
+        "dataPropertyName": "contentHash",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "de9b0508-1f90-5b6f-ab94-2cb970ff07cd",
+      "name": "יצירת checkpoint אישור שאינו מקצה מספר חשבונית",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolInvoiceJobNew"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "document": "={{ $json.document }}",
+            "leaseOwner": "={{ $('קבלת קלט מתהליך מורשה').first().json.context.meta.leaseOwner }}",
+            "contentHash": "={{ $json.contentHash }}",
+            "number": 0
+          },
+          "schema": [
+            {
+              "id": "document",
+              "displayName": "document",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contentHash",
+              "displayName": "contentHash",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "number",
+              "displayName": "number",
+              "type": "number",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "4d440418-ebb1-5c25-8e24-fb9bcb696810",
+      "name": "שליחת טיוטת אישור הזמנה פעם אחת",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolOrderEmail01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "document": "={{ $json.document }}",
+            "job": "={{ $json.job }}",
+            "leaseOwner": "={{ $json.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "document",
+              "displayName": "document",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "job",
+              "displayName": "job",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "5e717139-b73c-5ffa-8462-8578b6c50950",
+      "name": "תיעוד מייל ההזמנה והחשבונית בפועל",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiPersist01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "table": "Orders",
+            "create": false,
+            "recordId": "={{ $('קבלת קלט מתהליך מורשה').first().json.order.id }}",
+            "fields": "={{ {ConfirmationEmailStatus:'sent',ConfirmationMessageId:$json.job.gmailMessageId,InvoiceId:$('קבלת קלט מתהליך מורשה').first().json.invoiceId,Version:Number($('קבלת קלט מתהליך מורשה').first().json.order.fields.Version)+1} }}",
+            "leaseOwner": "={{ $('קבלת קלט מתהליך מורשה').first().json.context.meta.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "table",
+              "displayName": "table",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "create",
+              "displayName": "create",
+              "type": "boolean",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recordId",
+              "displayName": "recordId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fields",
+              "displayName": "fields",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "01761ae1-f7e6-56f5-81e2-dc4e5f18f6ed",
+      "name": "החזרת משלוח מייל ששויך להזמנה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1800,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": "={{ $json.ok===true }}"
+            },
+            {
+              "id": "data",
+              "name": "data",
+              "type": "object",
+              "value": "={{ $json.data }}"
+            },
+            {
+              "id": "messageId",
+              "name": "messageId",
+              "type": "string",
+              "value": "={{ $('שליחת טיוטת אישור הזמנה פעם אחת').first().json.job.gmailMessageId }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f6c20a70-6938-5b2b-8be0-bcd9decb583d",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • אישור הזמנה בדואר עם נקודת שחזור\nנמען כבר אומת לכתובת הבעלים. HTML נמלט, ללא פרטי כרטיס. ORDERCONF אינו מספור חשבונית ואינו מפעיל תור הפקה. יומן טיוטות תפעולי עם אותה מדיניות התאוששות של Gmail. business messageId נשמר רק אחרי אישור שליחה. תשלום דמו ומשלוח פיקטיבי מסומנים בכותרת ובגוף.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "הכנת אישור הזמנה בלי פרטי כרטיס",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הכנת אישור הזמנה בלי פרטי כרטיס": {
+      "main": [
+        [
+          {
+            "node": "חתימת תוכן קבועה לאישור ההזמנה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "חתימת תוכן קבועה לאישור ההזמנה": {
+      "main": [
+        [
+          {
+            "node": "יצירת checkpoint אישור שאינו מקצה מספר חשבונית",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "יצירת checkpoint אישור שאינו מקצה מספר חשבונית": {
+      "main": [
+        [
+          {
+            "node": "שליחת טיוטת אישור הזמנה פעם אחת",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שליחת טיוטת אישור הזמנה פעם אחת": {
+      "main": [
+        [
+          {
+            "node": "תיעוד מייל ההזמנה והחשבונית בפועל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "תיעוד מייל ההזמנה והחשבונית בפועל": {
+      "main": [
+        [
+          {
+            "node": "החזרת משלוח מייל ששויך להזמנה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolDemoMail0001",
+  "active": false
+}

@@ -1,0 +1,264 @@
+{
+  "name": "ERP • יומן בקשות ללא העתקת נתוני העסק",
+  "nodes": [
+    {
+      "id": "6f4b772c-c449-50c6-a5bf-374626d1bc83",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "request",
+              "type": "object"
+            },
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            },
+            {
+              "name": "requestKey",
+              "type": "string"
+            },
+            {
+              "name": "requestHash",
+              "type": "string"
+            },
+            {
+              "name": "businessId",
+              "type": "string"
+            },
+            {
+              "name": "table",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "287be434-c48f-57bb-b12f-18ef31a16a87",
+      "name": "איתור או יצירת זהות בקשה בלי איפוס",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_API_REQUESTS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "requestKey",
+              "condition": "eq",
+              "keyValue": "={{ $json.requestKey }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "requestKey": "={{ $json.requestKey }}"
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e87543d7-a1b2-5145-9af8-28887584216d",
+      "name": "שמירת חתימה ומזהה רק בבקשה חדשה",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_API_REQUESTS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "requestKey",
+              "condition": "eq",
+              "keyValue": "={{ $('קבלת קלט מתהליך מורשה').first().json.requestKey }}"
+            },
+            {
+              "keyName": "requestHash",
+              "condition": "isEmpty",
+              "keyValue": ""
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "requestHash": "={{ $('קבלת קלט מתהליך מורשה').first().json.requestHash }}",
+            "table": "={{ $('קבלת קלט מתהליך מורשה').first().json.table }}",
+            "businessId": "={{ $('קבלת קלט מתהליך מורשה').first().json.businessId }}",
+            "action": "={{ $('קבלת קלט מתהליך מורשה').first().json.request.action }}",
+            "completed": false,
+            "resultVersion": 0
+          }
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "52759bff-16dd-51e4-9dda-e1290251586e",
+      "name": "קריאה חוזרת של הבקשה הקבועה",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_API_REQUESTS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "requestKey",
+              "condition": "eq",
+              "keyValue": "={{ $('קבלת קלט מתהליך מורשה').first().json.requestKey }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "aacaa6a6-6e6e-5f9e-87cc-32f9db3b469d",
+      "name": "התאמת בקשה קיימת בלי דריסת checkpoints",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": "={{ $json.requestHash===$('קבלת קלט מתהליך מורשה').first().json.requestHash && $json.table===$('קבלת קלט מתהליך מורשה').first().json.table && $json.businessId===$('קבלת קלט מתהליך מורשה').first().json.businessId }}"
+            },
+            {
+              "id": "meta",
+              "name": "meta",
+              "type": "object",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json }}"
+            },
+            {
+              "id": "operation",
+              "name": "operation",
+              "type": "object",
+              "value": "={{ $json }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d0f2c9fe-b1b0-5501-85fd-29dbb0b18958",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • יומן בקשות ללא העתקת נתוני העסק\nנדרש כותב יחיד. Upsert שומר רק key ולא מאפס completed/hash; חתימה ומזהה מתמלאים רק בשורה ריקה. אי התאמת hash מחזירה ok=false למתאם ואינה מאפשרת כתיבה. שומר רק hashes, מזהים, פעולה וגרסת תוצאה; פרטי הרשומה נקראים מ־Airtable.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "איתור או יצירת זהות בקשה בלי איפוס",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "איתור או יצירת זהות בקשה בלי איפוס": {
+      "main": [
+        [
+          {
+            "node": "שמירת חתימה ומזהה רק בבקשה חדשה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שמירת חתימה ומזהה רק בבקשה חדשה": {
+      "main": [
+        [
+          {
+            "node": "קריאה חוזרת של הבקשה הקבועה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאה חוזרת של הבקשה הקבועה": {
+      "main": [
+        [
+          {
+            "node": "התאמת בקשה קיימת בלי דריסת checkpoints",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolApiWriteLog1",
+  "active": false
+}

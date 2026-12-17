@@ -1,0 +1,408 @@
+{
+  "name": "ERP • כתיבת חשבונית או בקשת הפקה קיימת",
+  "nodes": [
+    {
+      "id": "b3fce519-8fba-54d5-86db-5090b7015fd0",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "context",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "11698795-1419-5ccc-86aa-ab7621eab690",
+      "name": "קריאת מסמך לפי המזהה העסקי הקבוע",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiFind0001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "table": "Invoices",
+            "businessId": "={{ $json.context.meta.businessId }}"
+          },
+          "schema": [
+            {
+              "id": "table",
+              "displayName": "table",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "businessId",
+              "displayName": "businessId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "900f7ea9-cecd-5343-982c-1d80a6fb6722",
+      "name": "מסמך חדש קיים או מזהה כפול",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "יצירה",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.count===0 && $('קבלת קלט מתהליך מורשה').first().json.context.meta.request.action==='create' }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "קיים",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.count===1 }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "כפול",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.count>1 }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "b13ae3fa-461d-5cba-ba76-04d641f4dd29",
+      "name": "יצירת מסמך יחיד מעסקה קיימת",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiInvoiceNew"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ $('קבלת קלט מתהליך מורשה').first().json.context }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "0a552cc9-a2ca-5481-a8f9-244b865bc1bd",
+      "name": "שחזור או אימות חוזר באותו מסמך",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiInvoiceOld"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ $('קבלת קלט מתהליך מורשה').first().json.context }}",
+            "record": "={{ $json.record }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "record",
+              "displayName": "record",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "7eefa857-6d37-53d7-b85e-3716e45d7ff7",
+      "name": "מזהה חשבונית אינו ייחודי",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "requestId",
+              "name": "requestId",
+              "type": "string",
+              "value": "={{ String($execution.id) }}"
+            },
+            {
+              "id": "httpStatus",
+              "name": "httpStatus",
+              "type": "number",
+              "value": 409
+            },
+            {
+              "id": "error",
+              "name": "error",
+              "type": "object",
+              "value": {
+                "code": "CONFLICT",
+                "message": "קיימות כמה רשומות לאותו מזהה. הפעולה נעצרה ללא הפקה או משלוח.",
+                "retryable": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "0d599bd8-ec75-58c7-9869-e51100f88301",
+      "name": "אין מסמך במזהה המבוקש",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1800,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "requestId",
+              "name": "requestId",
+              "type": "string",
+              "value": "={{ String($execution.id) }}"
+            },
+            {
+              "id": "httpStatus",
+              "name": "httpStatus",
+              "type": "number",
+              "value": 404
+            },
+            {
+              "id": "error",
+              "name": "error",
+              "type": "object",
+              "value": {
+                "code": "NOT_FOUND",
+                "message": "החשבונית לא נמצאה.",
+                "retryable": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6288df18-d81a-57ef-9ceb-d93184bfae24",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • כתיבת חשבונית או בקשת הפקה קיימת\nנקודת כניסה פנימית יחידה ל־create Invoices ול־generate_document. מפתחות קבועים ויומן משותף לפני כל קריאה/כתיבה. אין יצירת מסמך מאולתר כש־id לא נמצא, ואין יצירת מספר או קובץ מהדפדפן.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "קריאת מסמך לפי המזהה העסקי הקבוע",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת מסמך לפי המזהה העסקי הקבוע": {
+      "main": [
+        [
+          {
+            "node": "מסמך חדש קיים או מזהה כפול",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "מסמך חדש קיים או מזהה כפול": {
+      "main": [
+        [
+          {
+            "node": "יצירת מסמך יחיד מעסקה קיימת",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "שחזור או אימות חוזר באותו מסמך",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "מזהה חשבונית אינו ייחודי",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "אין מסמך במזהה המבוקש",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolApiInvoices01",
+  "active": false
+}

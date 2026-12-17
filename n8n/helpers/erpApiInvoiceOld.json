@@ -1,0 +1,350 @@
+{
+  "name": "ERP • טיפול חוזר במסמך קיים ללא כפילות",
+  "nodes": [
+    {
+      "id": "f8fa1d27-ce64-5908-b601-59f5d4c63012",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "context",
+              "type": "object"
+            },
+            {
+              "name": "record",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f0623814-00fd-509c-b660-c6a86fa6cd2e",
+      "name": "בקשה חדשה אינה משנה זהות מסמך קיים",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.context.meta.request.action!=='create' || ($json.record.fields.OrderId===$json.context.meta.request.payload.OrderId && $json.record.fields.DocumentType===$json.context.meta.request.payload.DocumentType && $json.record.fields.IssueDate===$json.context.meta.request.payload.IssueDate) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a4019771-1f47-5eb4-b6ba-015b5f5b169f",
+      "name": "מסמך שהושלם או ניסיון תור מפורש",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "הושלם",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ ['issued','paid'].includes($json.record.fields.Status) }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "תור או תיקון",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ ['new','validated','queued','error'].includes($json.record.fields.Status) }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "88701323-0fae-5458-b31b-ba3f1ddc3c1e",
+      "name": "החזרת מסמך קיים בלי מספור או מייל נוסף",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "id": "requestId",
+              "name": "requestId",
+              "type": "string",
+              "value": "={{ String($execution.id) }}"
+            },
+            {
+              "id": "httpStatus",
+              "name": "httpStatus",
+              "type": "number",
+              "value": 200
+            },
+            {
+              "id": "data",
+              "name": "data",
+              "type": "object",
+              "value": "={{ $json.record }}"
+            },
+            {
+              "id": "replayed",
+              "name": "replayed",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "id": "invoiceId",
+              "name": "invoiceId",
+              "type": "string",
+              "value": "={{ $json.record.fields.InvoiceId }}"
+            },
+            {
+              "id": "status",
+              "name": "status",
+              "type": "string",
+              "value": "={{ $json.record.fields.Status }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4f9c9307-54bd-51b6-8bf6-d26090534263",
+      "name": "ניסיון אימות מפורש באותה חשבונית",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiInvQueue01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ $json.context }}",
+            "record": "={{ $json.record }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "record",
+              "displayName": "record",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "7217e06c-7e1c-5df7-a99b-61e2b372e483",
+      "name": "אין לשנות מסמך קיים או להפיק מסמך מבוטל",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "requestId",
+              "name": "requestId",
+              "type": "string",
+              "value": "={{ String($execution.id) }}"
+            },
+            {
+              "id": "httpStatus",
+              "name": "httpStatus",
+              "type": "number",
+              "value": 409
+            },
+            {
+              "id": "error",
+              "name": "error",
+              "type": "object",
+              "value": {
+                "code": "CONFLICT",
+                "message": "זהות המסמך או מצבו אינם מאפשרים את הבקשה. אין ליצור מסמך או מייל נוסף.",
+                "retryable": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "37635564-9e90-5e1a-bef8-878b3985c452",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • טיפול חוזר במסמך קיים ללא כפילות\nמסמך issued/paid מוחזר כמות שהוא. new/queued/error עוברים אימות רק בבקשת API מפורשת, בלי איפוס מספר, hash או אישורי Drive/Gmail. מפתח יצירה אחר אינו משנה תאריך/הזמנה/סוג של אותו מסמך. void אינו מופק מחדש.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "בקשה חדשה אינה משנה זהות מסמך קיים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בקשה חדשה אינה משנה זהות מסמך קיים": {
+      "main": [
+        [
+          {
+            "node": "מסמך שהושלם או ניסיון תור מפורש",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "אין לשנות מסמך קיים או להפיק מסמך מבוטל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "מסמך שהושלם או ניסיון תור מפורש": {
+      "main": [
+        [
+          {
+            "node": "החזרת מסמך קיים בלי מספור או מייל נוסף",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ניסיון אימות מפורש באותה חשבונית",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "אין לשנות מסמך קיים או להפיק מסמך מבוטל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolApiInvoiceOld",
+  "active": false
+}

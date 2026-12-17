@@ -1,0 +1,174 @@
+{
+  "name": "ERP • חיפוש סמנטי בקטלוג",
+  "nodes": [
+    {
+      "id": "048d1e16-f2ba-5b33-bfa2-1977632268ab",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "question",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "34475242-f852-5aa2-99c0-844e43ae9d44",
+      "name": "שליפת קטעי מקור רלוונטיים",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "mode": "load",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "adam-erp-products"
+        },
+        "prompt": "={{ String($json.question).slice(0,500) }}",
+        "topK": 2,
+        "includeDocumentMetadata": true,
+        "useReranker": false
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "dccb4d6c-a172-5b32-8806-9022790c988a",
+      "name": "מודל חיפוש זהה לטעינה",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {
+          "dimensions": 1536,
+          "batchSize": 20,
+          "timeout": 30000
+        }
+      }
+    },
+    {
+      "id": "3de75f7e-6830-5fd9-a2bc-10de54f33914",
+      "name": "איסוף תוצאות חיפוש",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "hits",
+        "options": {}
+      }
+    },
+    {
+      "id": "33757999-bef5-55d7-9626-8382ee109cf8",
+      "name": "החזרת מקורות ללא הבטחת פעולה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "response",
+              "name": "response",
+              "type": "object",
+              "value": "={{ {source:'adam-erp-products',isLiveProductData:false,sourceUnavailable:$json.hits.some(h=>Boolean(h.error)),matches:$json.hits.filter(h=>Boolean(h.document?.pageContent ?? h.pageContent)).map(h=>({text:String(h.document?.pageContent ?? h.pageContent).slice(0,700),source:h.document?.metadata?.source ?? h.metadata?.source ?? 'adam-erp-products',score:h.score ?? null}))} }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e1ee98cf-d899-571f-9097-3daf4f3e8f44",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • חיפוש סמנטי בקטלוג\nקלט question קצר. מחזיר response עם עד ארבעה קטעי מקור ומצב זמינות, ללא הודעות או כתיבה. המאגר בזיכרון לפי המדריך; WF6/WF7 ידניים. תוצאת קטלוג סמנטית אינה הוכחת מחיר או מלאי חי.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "שליפת קטעי מקור רלוונטיים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שליפת קטעי מקור רלוונטיים": {
+      "main": [
+        [
+          {
+            "node": "איסוף תוצאות חיפוש",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "איסוף תוצאות חיפוש": {
+      "main": [
+        [
+          {
+            "node": "החזרת מקורות ללא הבטחת פעולה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "מודל חיפוש זהה לטעינה": {
+      "ai_embedding": [
+        [
+          {
+            "node": "שליפת קטעי מקור רלוונטיים",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolCatalogRag001",
+  "active": false
+}

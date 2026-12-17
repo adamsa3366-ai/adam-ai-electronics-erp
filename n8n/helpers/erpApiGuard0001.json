@@ -1,0 +1,237 @@
+{
+  "name": "ERP • אימות חוזה בקשה וזהות בעלים",
+  "nodes": [
+    {
+      "id": "3bf191bf-9fec-5bf5-bf0e-0c5cf5a6f7ea",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "request",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "656808f8-3731-5dfc-afc7-7abfbae9a20f",
+      "name": "הכנת בקשה מוגבלת ובדיקת זהות בעלים",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "request",
+              "name": "request",
+              "type": "object",
+              "value": "={{ $json.request }}"
+            },
+            {
+              "id": "authorized",
+              "name": "authorized",
+              "type": "boolean",
+              "value": "={{ $json.request.actorId==='REPLACE_BASE44_OWNER_ID' }}"
+            },
+            {
+              "id": "requestId",
+              "name": "requestId",
+              "type": "string",
+              "value": "={{ String($execution.id) }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d2dde87c-8964-5a80-b605-1888da12f611",
+      "name": "אימות חוזה הבקשה ושדות מותרים",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.authorized && [\"list\",\"get\",\"dashboard\",\"create\",\"update\",\"transition\",\"generate_document\",\"chat\"].includes($json.request.action) && JSON.stringify($json.request).length<=60000 && Object.keys($json.request).every(k=>({\"list\":[\"actorId\",\"action\",\"table\",\"pageSize\",\"cursor\",\"search\",\"status\"],\"get\":[\"actorId\",\"action\",\"table\",\"id\"],\"dashboard\":[\"actorId\",\"action\",\"periodStart\",\"periodEnd\"],\"create\":[\"actorId\",\"action\",\"table\",\"payload\",\"idempotencyKey\"],\"update\":[\"actorId\",\"action\",\"table\",\"id\",\"payload\",\"expectedVersion\"],\"transition\":[\"actorId\",\"action\",\"table\",\"id\",\"nextStatus\",\"expectedVersion\"],\"generate_document\":[\"actorId\",\"action\",\"id\",\"idempotencyKey\"],\"chat\":[\"actorId\",\"action\",\"message\",\"sessionId\"]}[$json.request.action] ?? []).includes(k)) && (['dashboard','chat','generate_document'].includes($json.request.action) || [\"Customers\",\"Leads\",\"Products\",\"Orders\",\"Invoices\",\"Tasks\",\"Shipments\"].includes($json.request.table)) && (!['get','update','transition','generate_document'].includes($json.request.action) || (typeof $json.request.id==='string' && /^[A-Za-z0-9_-]{1,100}$/.test($json.request.id))) && (!['create','generate_document'].includes($json.request.action) || (typeof $json.request.idempotencyKey==='string' && /^[A-Za-z0-9_-]{1,100}$/.test($json.request.idempotencyKey))) && (!['update','transition'].includes($json.request.action) || (Number.isSafeInteger($json.request.expectedVersion) && $json.request.expectedVersion>=1 && $json.request.expectedVersion<=1e9)) && (!['create','update'].includes($json.request.action) || ($json.request.payload && typeof $json.request.payload==='object' && !Array.isArray($json.request.payload) && Object.keys($json.request.payload).length<=15)) && ($json.request.action!=='transition' || (typeof $json.request.nextStatus==='string' && ({\"Customers\":[\"active\",\"inactive\"],\"Leads\":[\"new\",\"ready\",\"drafted\",\"contacted\",\"replied\",\"qualified\",\"closed\",\"duplicate\",\"unsubscribed\",\"error\"],\"Orders\":[\"new\",\"pending_payment\",\"paid\",\"processing\",\"ready_for_pickup\",\"shipped\",\"delivered\",\"cancelled\",\"returned\"],\"Invoices\":[\"new\",\"validated\",\"queued\",\"generating\",\"issued\",\"paid\",\"void\",\"error\"],\"Products\":[],\"Tasks\":[\"open\",\"in_progress\",\"done\",\"cancelled\"],\"Shipments\":[\"label_created\",\"in_transit\",\"delivered\",\"cancelled\"]}[$json.request.table] ?? []).includes($json.request.nextStatus))) && ($json.request.action!=='list' || (($json.request.pageSize==null || (Number.isSafeInteger($json.request.pageSize) && $json.request.pageSize>=1 && $json.request.pageSize<=100)) && ($json.request.search==null || (typeof $json.request.search==='string' && $json.request.search.length<=120 && !/[\\x00-\\x1f]/.test($json.request.search))) && ($json.request.status==null || $json.request.status==='' || (typeof $json.request.status==='string' && ({\"Customers\":[\"active\",\"inactive\"],\"Leads\":[\"new\",\"ready\",\"drafted\",\"contacted\",\"replied\",\"qualified\",\"closed\",\"duplicate\",\"unsubscribed\",\"error\"],\"Orders\":[\"new\",\"pending_payment\",\"paid\",\"processing\",\"ready_for_pickup\",\"shipped\",\"delivered\",\"cancelled\",\"returned\"],\"Invoices\":[\"new\",\"validated\",\"queued\",\"generating\",\"issued\",\"paid\",\"void\",\"error\"],\"Products\":[],\"Tasks\":[\"open\",\"in_progress\",\"done\",\"cancelled\"],\"Shipments\":[\"label_created\",\"in_transit\",\"delivered\",\"cancelled\"]}[$json.request.table] ?? []).includes($json.request.status))) && ($json.request.cursor==null || (typeof $json.request.cursor==='string' && $json.request.cursor.length<=2000 && /^[A-Za-z0-9+/=]+$/.test($json.request.cursor))))) && ($json.request.action!=='dashboard' || (($json.request.periodStart==null || (typeof $json.request.periodStart==='string' && /^\\d{4}-\\d{2}-\\d{2}$/.test($json.request.periodStart) && DateTime.fromISO($json.request.periodStart).isValid && DateTime.fromISO($json.request.periodStart).toISODate()===$json.request.periodStart)) && ($json.request.periodEnd==null || (typeof $json.request.periodEnd==='string' && /^\\d{4}-\\d{2}-\\d{2}$/.test($json.request.periodEnd) && DateTime.fromISO($json.request.periodEnd).isValid && DateTime.fromISO($json.request.periodEnd).toISODate()===$json.request.periodEnd)) && (!$json.request.periodStart || !$json.request.periodEnd || $json.request.periodStart<=$json.request.periodEnd))) && ($json.request.action!=='chat' || (typeof $json.request.message==='string' && $json.request.message.trim().length>=1 && $json.request.message.length<=4000 && (typeof $json.request.sessionId==='string' && /^[A-Za-z0-9_-]{1,100}$/.test($json.request.sessionId)) && $json.request.sessionId.length<=80)) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ebb27120-6887-5ea2-b2a4-d7e0802a80b4",
+      "name": "ניתוב בקשה מאומתת בלבד",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "request",
+              "name": "request",
+              "type": "object",
+              "value": "={{ $json.request }}"
+            },
+            {
+              "id": "requestId",
+              "name": "requestId",
+              "type": "string",
+              "value": "={{ $json.requestId }}"
+            },
+            {
+              "id": "route",
+              "name": "route",
+              "type": "string",
+              "value": "={{ ['list','get','dashboard'].includes($json.request.action)?'read':$json.request.action==='chat'?'chat':'write' }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "847f6e06-7fba-5819-836f-41eca1e1e8ce",
+      "name": "דחיית קלט או זהות לא מורשים",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "route",
+              "name": "route",
+              "type": "string",
+              "value": "error"
+            },
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "requestId",
+              "name": "requestId",
+              "type": "string",
+              "value": "={{ $json.requestId }}"
+            },
+            {
+              "id": "httpStatus",
+              "name": "httpStatus",
+              "type": "number",
+              "value": "={{ $json.authorized?400:403 }}"
+            },
+            {
+              "id": "error",
+              "name": "error",
+              "type": "object",
+              "value": "={{ {code:$json.authorized?'VALIDATION_ERROR':'FORBIDDEN',message:$json.authorized?'הבקשה אינה תואמת לחוזה הממשק':'הגישה מותרת לבעלים בלבד',retryable:false} }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "9c43505f-7bdb-5824-b9ca-5ea97f1cb3c7",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • אימות חוזה בקשה וזהות בעלים\nגבול פנימי לאחר אימות header ב־WF13. מזהה app-local של הבעלים נבדק; rejects לשדות עודפים, פעולה/טבלה זרות, גודל, גרסה, תאריך, מזהים וטווח עמוד. actorId אינו תחליף לאימות ה־header. אין קריאת עסק או מודל לפני הצלחה.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "הכנת בקשה מוגבלת ובדיקת זהות בעלים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הכנת בקשה מוגבלת ובדיקת זהות בעלים": {
+      "main": [
+        [
+          {
+            "node": "אימות חוזה הבקשה ושדות מותרים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "אימות חוזה הבקשה ושדות מותרים": {
+      "main": [
+        [
+          {
+            "node": "ניתוב בקשה מאומתת בלבד",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "דחיית קלט או זהות לא מורשים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolApiGuard0001",
+  "active": false
+}

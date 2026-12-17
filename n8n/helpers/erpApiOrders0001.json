@@ -1,0 +1,243 @@
+{
+  "name": "ERP • ניהול טיוטת הזמנה ואישור עסקה",
+  "nodes": [
+    {
+      "id": "115189f8-ffef-5966-93c0-645953f30593",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "context",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "11b0785e-c078-5672-8388-9c7666b04f07",
+      "name": "יצירת טיוטה חדשה או שינוי הזמנה קיימת",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.context.meta.request.action==='create' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4698ec05-befb-5953-b1ee-18675caf164a",
+      "name": "יצירת הזמנה יחידה מהקטלוג",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiOrderMake1"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ $json.context }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "fbf8c6df-1515-599d-96f3-92d80c5c32d6",
+      "name": "גרסה ואישור עסקה קיימת",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiOrderEdit1"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ $json.context }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "a82b08a1-0f0e-5298-b8f7-6267c155ff7f",
+      "name": "השלמת תשלום ומשלוח דמו אם התבקשו",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolDemoDispatch1"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ $('קבלת קלט מתהליך מורשה').first().json.context }}",
+            "response": "={{ $json }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "response",
+              "displayName": "response",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "a82e60ba-6f4e-5b3e-919d-7e9d37ee3c40",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • ניהול טיוטת הזמנה ואישור עסקה\nטיוטה new נוצרת מהקטלוג; אישור העסקה הוא פעולה נפרדת עם expectedVersion. כל שדות הכסף נשארים בשרת. החשבונית נוצרת אוטומטית באישור ונכנסת לתור ללא סימון תקבול.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "יצירת טיוטה חדשה או שינוי הזמנה קיימת",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "יצירת טיוטה חדשה או שינוי הזמנה קיימת": {
+      "main": [
+        [
+          {
+            "node": "יצירת הזמנה יחידה מהקטלוג",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "גרסה ואישור עסקה קיימת",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "יצירת הזמנה יחידה מהקטלוג": {
+      "main": [
+        [
+          {
+            "node": "השלמת תשלום ומשלוח דמו אם התבקשו",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolApiOrders0001",
+  "active": false
+}

@@ -1,0 +1,304 @@
+{
+  "name": "ERP • שער נמען וגרסה לפני משלוח",
+  "nodes": [
+    {
+      "id": "a75107a7-2ff2-5c54-ac66-fd23f437ee15",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "lead",
+              "type": "object"
+            },
+            {
+              "name": "job",
+              "type": "object"
+            },
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            },
+            {
+              "name": "active",
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "0c75d921-2c39-5b5e-898f-248ad9a1af1f",
+      "name": "קריאת ליד עדכני לפני משלוח",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiFind0001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "table": "Leads",
+            "businessId": "={{ $json.job.leadId }}"
+          },
+          "schema": [
+            {
+              "id": "table",
+              "displayName": "table",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "businessId",
+              "displayName": "businessId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "d2cba70c-83e8-52cf-be09-fb22649b779a",
+      "name": "בדיקת זהות נמען בלי שמירת הכתובת",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "value": "={{ String($json.record.fields?.Email ?? '').trim().toLowerCase() }}",
+        "dataPropertyName": "emailHash",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "6ce0a9b1-1ba1-5ac9-910c-e7f1c3a86b83",
+      "name": "בדיקת תוקף הכותב לפני פעולת חוץ",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_OPERATIONS_LOCKS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "lockKey",
+              "condition": "eq",
+              "keyValue": "erp-single-writer"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      }
+    },
+    {
+      "id": "3e5b9ec8-1972-5692-bb80-cb9994612886",
+      "name": "הנמען המצב והנעילה עדיין מתאימים",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.leaseOwner===$('קבלת קלט מתהליך מורשה').first().json.leaseOwner && DateTime.fromISO($json.leaseUntil).toMillis()>$now.toMillis() && $('קריאת ליד עדכני לפני משלוח').first().json.count===1 && $('קריאת ליד עדכני לפני משלוח').first().json.record.id===$('קבלת קלט מתהליך מורשה').first().json.job.leadRecordId && $('קריאת ליד עדכני לפני משלוח').first().json.record.fields?.Status==='ready' && $('קריאת ליד עדכני לפני משלוח').first().json.record.fields?.DoNotContact!==true && $('קריאת ליד עדכני לפני משלוח').first().json.record.fields?.Version===$('קבלת קלט מתהליך מורשה').first().json.job.leadVersion && $('בדיקת זהות נמען בלי שמירת הכתובת').first().json.emailHash===$('קבלת קלט מתהליך מורשה').first().json.job.emailHash && String($('קריאת ליד עדכני לפני משלוח').first().json.record.fields?.Email).trim().toLowerCase()===\"owner@example.invalid\" }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ef12973c-f163-5757-8721-232829bdad1c",
+      "name": "אישור נמען עדכני לאותה עבודה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "lead",
+              "name": "lead",
+              "type": "object",
+              "value": "={{ $('קריאת ליד עדכני לפני משלוח').first().json.record }}"
+            },
+            {
+              "id": "job",
+              "name": "job",
+              "type": "object",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.job }}"
+            },
+            {
+              "id": "leaseOwner",
+              "name": "leaseOwner",
+              "type": "string",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.leaseOwner }}"
+            },
+            {
+              "id": "active",
+              "name": "active",
+              "type": "boolean",
+              "value": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "968f136a-21f6-523d-bfd1-bf3ff7594a17",
+      "name": "עצירה לפני משלוח לנמען או גרסה שהשתנו",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        300
+      ],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "SALES_RECIPIENT_OR_VERSION_CHANGED: אין משלוח עד לבדיקת הנמען והליד מחדש."
+      }
+    },
+    {
+      "id": "01d28efb-7ca9-54bb-af2d-d8bf5ee7378b",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • שער נמען וגרסה לפני משלוח\nמגביל במפורש לבעלים המאושר בבדיקות, גם אם ליד אחר מכיל כתובת תקינה. בדיקה חוזרת של DNC, מצב, גרסה, hash כתובת ונעילה בתוקף לפני פעולת Gmail. אין אימיילים לאחרים.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "קריאת ליד עדכני לפני משלוח",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת ליד עדכני לפני משלוח": {
+      "main": [
+        [
+          {
+            "node": "בדיקת זהות נמען בלי שמירת הכתובת",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בדיקת זהות נמען בלי שמירת הכתובת": {
+      "main": [
+        [
+          {
+            "node": "בדיקת תוקף הכותב לפני פעולת חוץ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בדיקת תוקף הכותב לפני פעולת חוץ": {
+      "main": [
+        [
+          {
+            "node": "הנמען המצב והנעילה עדיין מתאימים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הנמען המצב והנעילה עדיין מתאימים": {
+      "main": [
+        [
+          {
+            "node": "אישור נמען עדכני לאותה עבודה",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "עצירה לפני משלוח לנמען או גרסה שהשתנו",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolSalesSendGate",
+  "active": false
+}

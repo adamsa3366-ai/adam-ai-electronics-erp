@@ -1,0 +1,278 @@
+{
+  "name": "ERP • פתיחת ניסיון להפקת חשבונית",
+  "nodes": [
+    {
+      "id": "2b4c3863-31c7-5534-93e5-c25814cdcb99",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "document",
+              "type": "object"
+            },
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6e465bf8-ca7d-5689-8227-fb2c320b6909",
+      "name": "שחזור או הקצאת מספר לאותה חשבונית",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolInvoiceReserve"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "document": "={{ $json.document }}",
+            "leaseOwner": "={{ $json.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "document",
+              "displayName": "document",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "de8c4878-4598-56f8-ab46-dcccc22a860e",
+      "name": "שמירת מספר העבודה בחשבונית",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "update",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.document.InvoiceRecordId }}",
+            "InvoiceNumber": "={{ $json.document.InvoiceNumber }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "InvoiceNumber",
+              "displayName": "InvoiceNumber",
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {
+          "typecast": false
+        }
+      }
+    },
+    {
+      "id": "af243827-7071-59d8-b988-a706bd53fa43",
+      "name": "פתיחת ניסיון חדש בלי מחיקת checkpoints",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_INVOICE_JOBS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('שחזור או הקצאת מספר לאותה חשבונית').first().json.job.id }}"
+            },
+            {
+              "keyName": "idempotencyKey",
+              "condition": "eq",
+              "keyValue": "={{ $('שחזור או הקצאת מספר לאותה חשבונית').first().json.job.idempotencyKey }}"
+            },
+            {
+              "keyName": "attempts",
+              "condition": "eq",
+              "keyValue": "={{ $('שחזור או הקצאת מספר לאותה חשבונית').first().json.job.attempts }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "attempts": "={{ Number($('שחזור או הקצאת מספר לאותה חשבונית').first().json.job.attempts || 0)+1 }}"
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2e0ea54a-48e6-5346-a528-8632f863a330",
+      "name": "החזרת תמונה קבועה וניסיון ההפקה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "document",
+              "name": "document",
+              "type": "object",
+              "value": "={{ $('שחזור או הקצאת מספר לאותה חשבונית').first().json.document }}"
+            },
+            {
+              "id": "job",
+              "name": "job",
+              "type": "object",
+              "value": "={{ {...$json,driveFileId:$json.driveFileId ?? '',gmailDraftId:$json.gmailDraftId ?? '',gmailMessageId:$json.gmailMessageId ?? ''} }}"
+            },
+            {
+              "id": "leaseOwner",
+              "name": "leaseOwner",
+              "type": "string",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.leaseOwner }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "63d568f4-28fe-5311-9a06-da3edc73ab59",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • פתיחת ניסיון להפקת חשבונית\nנדרשת נעילת הכותב. משחזר מספר ועבודה, שומר את המספר ברשומת החשבונית ומגדיל attempts בעדכון מותנה. אינו מאפס checkpoints. אפס שורות בעדכון ניסיון אינו מתיר המשך כתיבה.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "שחזור או הקצאת מספר לאותה חשבונית",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שחזור או הקצאת מספר לאותה חשבונית": {
+      "main": [
+        [
+          {
+            "node": "שמירת מספר העבודה בחשבונית",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שמירת מספר העבודה בחשבונית": {
+      "main": [
+        [
+          {
+            "node": "פתיחת ניסיון חדש בלי מחיקת checkpoints",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "פתיחת ניסיון חדש בלי מחיקת checkpoints": {
+      "main": [
+        [
+          {
+            "node": "החזרת תמונה קבועה וניסיון ההפקה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolInvoiceBegin1",
+  "active": false
+}

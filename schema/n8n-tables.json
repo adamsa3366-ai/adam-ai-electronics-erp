@@ -1,0 +1,59 @@
+[
+  {
+    "name": "ERP Operations Locks",
+    "columns": {
+      "lockKey": "string",
+      "revision": "number",
+      "leaseOwner": "string",
+      "leaseUntil": "date",
+      "lastNumber": "number",
+      "inFlightInvoiceRecordId": "string",
+      "inFlightNumber": "number"
+    }
+  },
+  {
+    "name": "ERP Invoice Jobs",
+    "columns": {
+      "invoiceRecordId": "string",
+      "invoiceId": "string",
+      "invoiceNumber": "string",
+      "idempotencyKey": "string",
+      "stage": "string",
+      "driveFileId": "string",
+      "gmailDraftId": "string",
+      "gmailMessageId": "string",
+      "lastError": "string",
+      "attempts": "number"
+    }
+  },
+  {
+    "name": "ERP API Requests",
+    "columns": {
+      "requestKey": "string",
+      "requestHash": "string",
+      "table": "string",
+      "businessId": "string",
+      "action": "string",
+      "completed": "boolean",
+      "resultVersion": "number"
+    }
+  },
+  {
+    "name": "ERP Sales Delivery",
+    "columns": {
+      "jobKey": "string",
+      "leadRecordId": "string",
+      "leadId": "string",
+      "leadVersion": "number",
+      "emailHash": "string",
+      "attempt": "number",
+      "runAttempts": "number",
+      "stage": "string",
+      "gmailDraftId": "string",
+      "gmailMessageId": "string",
+      "gmailThreadId": "string",
+      "sentAt": "string",
+      "lastError": "string"
+    }
+  }
+]

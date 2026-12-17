@@ -1,0 +1,154 @@
+{
+  "name": "ERP • WF1 • אימות חשבונית וחישוב מע״מ",
+  "nodes": [
+    {
+      "id": "b0764672-1f50-58c9-a8ee-9ce71b677ff2",
+      "name": "חשבונית חדשה",
+      "type": "n8n-nodes-base.airtableTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "baseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "tableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Invoices"
+        },
+        "triggerField": "Created",
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "additionalFields": {
+          "fields": "InvoiceNumber,CustomerId,Amount,VatAmount,Total,Status,PdfUrl,InvoiceId,OrderId,DocumentType,IssueDate,VatRate,LineItemsJson,CustomerNameSnapshot,Currency,DriveFileId,IdempotencyKey,GeneratedAt,ErrorMessage,Version,Created",
+          "formula": "{Status}=\"new\""
+        }
+      }
+    },
+    {
+      "id": "43d41474-b35a-568e-8591-9fadf0438520",
+      "name": "אימות כל חשבונית בנפרד ושחרור הכותב",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolInvoiceQueueW"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoiceRecordId": "={{ $json.id }}"
+          },
+          "schema": [
+            {
+              "id": "invoiceRecordId",
+              "displayName": "invoiceRecordId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "1b076488-9802-522d-8dec-034aabdc49ec",
+      "name": "תוצאת האימות ומצב נעילת הכותב",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": "={{ $json.ok===true }}"
+            },
+            {
+              "id": "result",
+              "name": "result",
+              "type": "object",
+              "value": "={{ $json }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "28547430-0a50-5094-983e-c82479fa5c95",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        20
+      ],
+      "parameters": {
+        "content": "## WF1 • אימות חשבונית וחישוב מע״מ\nחשבונית חדשה ב־Airtable נבדקת לפני העברה לתור WF8. אימות נכשל עוצר את ההפקה לפני מספור.",
+        "width": 800,
+        "height": 200,
+        "color": 4
+      }
+    }
+  ],
+  "connections": {
+    "חשבונית חדשה": {
+      "main": [
+        [
+          {
+            "node": "אימות כל חשבונית בנפרד ושחרור הכותב",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "אימות כל חשבונית בנפרד ושחרור הכותב": {
+      "main": [
+        [
+          {
+            "node": "תוצאת האימות ומצב נעילת הכותב",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolWF1",
+  "active": false
+}

@@ -1,0 +1,235 @@
+{
+  "name": "ERP • שחזור סיום מסמך שכבר הופק",
+  "nodes": [
+    {
+      "id": "d5a24cd3-b05c-5a57-af3b-fdfd3183985e",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "invoice",
+              "type": "object"
+            },
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "15123e76-4c8d-5f7e-a167-397db1ada480",
+      "name": "קריאת אישורי שמירה ומשלוח קיימים",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_INVOICE_JOBS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "invoiceRecordId",
+              "condition": "eq",
+              "keyValue": "={{ $json.invoice.id }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "6b7929a6-6192-5c0e-8f3a-ca6b9432c9dc",
+      "name": "אימות מסמך שכבר הושלם מול העבודה",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ ['issued','paid'].includes($('קבלת קלט מתהליך מורשה').first().json.invoice.fields.Status) && Boolean($json.gmailMessageId) && Boolean($json.driveFileId) && $('קבלת קלט מתהליך מורשה').first().json.invoice.fields.DriveFileId===$json.driveFileId && $('קבלת קלט מתהליך מורשה').first().json.invoice.fields.InvoiceNumber===$json.invoiceNumber }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4f8a9c73-20d7-560f-af3a-1d6bdb48d9ed",
+      "name": "סגירת שיוך מסמך שהושלם בעבר",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolInvoiceDone01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "document": "={{ {InvoiceRecordId:$('קבלת קלט מתהליך מורשה').first().json.invoice.id,InvoiceId:$('קבלת קלט מתהליך מורשה').first().json.invoice.fields.InvoiceId} }}",
+            "job": "={{ $json }}",
+            "leaseOwner": "={{ $('קבלת קלט מתהליך מורשה').first().json.leaseOwner }}",
+            "invoiceStatus": "={{ $('קבלת קלט מתהליך מורשה').first().json.invoice.fields.Status }}"
+          },
+          "schema": [
+            {
+              "id": "document",
+              "displayName": "document",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "job",
+              "displayName": "job",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoiceStatus",
+              "displayName": "invoiceStatus",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "70f61670-6990-50f2-ab22-554a26268d34",
+      "name": "עצירה ללא אישור עקבי למסמך קודם",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "COMPLETED_DOCUMENT_CONFLICT: חסר אישור עבודה עקבי; אין שליחה או הקצאת מספר חדשה."
+      }
+    },
+    {
+      "id": "08b45d3f-9b7e-5f60-8ce8-78e26d75b1c7",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • שחזור סיום מסמך שכבר הופק\nאינו שולח, מייצר קובץ או מספור. משווה מזהי רשומה, מסמך, מספר וקובץ עם העבודה הקיימת ומנקה רק inFlight של אותו בעל נעילה. paid אינו נדרס.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "קריאת אישורי שמירה ומשלוח קיימים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת אישורי שמירה ומשלוח קיימים": {
+      "main": [
+        [
+          {
+            "node": "אימות מסמך שכבר הושלם מול העבודה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "אימות מסמך שכבר הושלם מול העבודה": {
+      "main": [
+        [
+          {
+            "node": "סגירת שיוך מסמך שהושלם בעבר",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "עצירה ללא אישור עקבי למסמך קודם",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolInvoiceReDone",
+  "active": false
+}

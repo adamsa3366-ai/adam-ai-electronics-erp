@@ -1,0 +1,156 @@
+{
+  "name": "ERP • קריאת מספור שכבר הוקצה",
+  "nodes": [
+    {
+      "id": "dc8709ad-e9b9-5293-a3d0-58968e26320b",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "document",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6cb1e402-720d-5d68-83df-d6355d86cdd1",
+      "name": "קריאת כל המספרים שכבר שמורים",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Invoices"
+        },
+        "filterByFormula": "LEN({InvoiceNumber}&'')>0",
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "a78c775b-8756-525f-bfdb-9566f5cd331b",
+      "name": "ריכוז מספור קיים לבדיקה",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "reservations",
+        "options": {}
+      }
+    },
+    {
+      "id": "b35ceb6f-51be-53ef-bb11-c9437f46f0e0",
+      "name": "החזרת מצב מספרי המסמכים",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "reservations",
+              "name": "reservations",
+              "type": "array",
+              "value": "={{ $json.reservations.filter(r=>r.id && r.fields.InvoiceNumber!=null && String(r.fields.InvoiceNumber).trim()!=='').map(r=>({recordId:r.id,number:String(r.fields.InvoiceNumber).trim()})) }}"
+            },
+            {
+              "id": "maxNumber",
+              "name": "maxNumber",
+              "type": "number",
+              "value": "={{ Math.max(0,...$json.reservations.filter(r=>r.id && /^\\d{4,}$/.test(String(r.fields.InvoiceNumber))).map(r=>Number(r.fields.InvoiceNumber))) }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "57e44745-d56c-579e-8934-b671b8dc1635",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • קריאת מספור שכבר הוקצה\nקריאה מלאה בכל עמודי Airtable. מחזיר reservations ו־maxNumber, כולל מספרים שנשמרו מראש בדמו. אינו מאפס או משנה מסמך. טיוטות בעלות מספר קיים שומרות אותו אם הוא ייחודי.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "קריאת כל המספרים שכבר שמורים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת כל המספרים שכבר שמורים": {
+      "main": [
+        [
+          {
+            "node": "ריכוז מספור קיים לבדיקה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ריכוז מספור קיים לבדיקה": {
+      "main": [
+        [
+          {
+            "node": "החזרת מצב מספרי המסמכים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolInvoiceNums01",
+  "active": false
+}

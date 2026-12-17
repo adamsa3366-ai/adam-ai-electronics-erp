@@ -1,0 +1,399 @@
+{
+  "name": "ERP • אימות טפסים לפני כתיבה עסקית",
+  "nodes": [
+    {
+      "id": "485a123c-05fb-58a4-89d1-98205a9abfd5",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "request",
+              "type": "object"
+            },
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d87ca5c2-2f61-5b9c-9cd1-328d107b454a",
+      "name": "נרמול שדות טופס בלי קבלת מזהים או סכומים",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "request",
+              "name": "request",
+              "type": "object",
+              "value": "={{ {...$json.request,table:$json.request.action==='generate_document'?'Invoices':$json.request.table,payload:Object.fromEntries(Object.entries($json.request.payload ?? {}).sort(([a],[b])=>a.localeCompare(b)).map(([key,value])=>[key,typeof value==='string'?(key==='Email'?value.trim().toLowerCase():value.trim()):value]))} }}"
+            },
+            {
+              "id": "leaseOwner",
+              "name": "leaseOwner",
+              "type": "string",
+              "value": "={{ $json.leaseOwner }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "84d0cb8a-a0c7-5912-b934-1775ca0b21ec",
+      "name": "בדיקות טופס נפרדות עם תוצאה מפורשת",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "request",
+              "name": "request",
+              "type": "object",
+              "value": "={{ $json.request }}"
+            },
+            {
+              "id": "leaseOwner",
+              "name": "leaseOwner",
+              "type": "string",
+              "value": "={{ $json.leaseOwner }}"
+            },
+            {
+              "id": "check0",
+              "name": "check0",
+              "type": "boolean",
+              "value": "={{ ($json.request.table!='Shipments' || $json.request.action==='transition') }}"
+            },
+            {
+              "id": "check1",
+              "name": "check1",
+              "type": "boolean",
+              "value": "={{ $json.request.actorId===\"REPLACE_BASE44_OWNER_ID\" }}"
+            },
+            {
+              "id": "check2",
+              "name": "check2",
+              "type": "boolean",
+              "value": "={{ ['create','update','transition','generate_document'].includes($json.request.action) }}"
+            },
+            {
+              "id": "check3",
+              "name": "check3",
+              "type": "boolean",
+              "value": "={{ [\"Customers\",\"Leads\",\"Tasks\",\"Orders\",\"Invoices\",\"Products\",\"Shipments\"].includes($json.request.table) }}"
+            },
+            {
+              "id": "check4",
+              "name": "check4",
+              "type": "boolean",
+              "value": "={{ ($json.request.table!=='Products' || $json.request.action==='update') }}"
+            },
+            {
+              "id": "check5",
+              "name": "check5",
+              "type": "boolean",
+              "value": "={{ (!['create','update'].includes($json.request.action) || (Object.keys($json.request.payload).length>0 && Object.keys($json.request.payload).every(k=>($json.request.action==='create'?{\"Customers\":[\"Name\",\"Email\",\"Phone\",\"Company\",\"Address\",\"BusinessNumber\"],\"Leads\":[\"Name\",\"Email\",\"Company\",\"Notes\",\"DoNotContact\"],\"Tasks\":[\"Title\",\"DueDate\",\"Priority\",\"CustomerId\",\"Notes\"],\"Orders\":[\"CustomerId\",\"Lines\",\"Notes\",\"Checkout\"],\"Invoices\":[\"OrderId\",\"IssueDate\",\"DocumentType\"],\"Products\":[],\"Shipments\":[]}:{\"Customers\":[\"Name\",\"Email\",\"Phone\",\"Company\",\"Address\",\"BusinessNumber\"],\"Leads\":[\"Name\",\"Email\",\"Company\",\"Notes\",\"DoNotContact\"],\"Tasks\":[\"Title\",\"DueDate\",\"Priority\",\"CustomerId\",\"Notes\"],\"Orders\":[\"Notes\"],\"Invoices\":[],\"Products\":[\"StockQuantity\",\"Description\",\"SpecificationText\"],\"Shipments\":[]})[$json.request.table].includes(k)))) }}"
+            },
+            {
+              "id": "check6",
+              "name": "check6",
+              "type": "boolean",
+              "value": "={{ Object.entries($json.request.payload).every(([k,v])=>k==='Checkout'?(v && typeof v==='object' && !Array.isArray(v) && Object.keys(v).length===4 && Object.keys(v).every(f=>['PayerName','PayerEmail','ShippingAddress','DemoConsent'].includes(f)) && v.DemoConsent===true && typeof v.PayerName==='string' && v.PayerName.trim().length>0 && v.PayerName.length<=100 && typeof v.ShippingAddress==='string' && v.ShippingAddress.trim().length>=5 && v.ShippingAddress.length<=500 && typeof v.PayerEmail==='string' && v.PayerEmail.toLowerCase().trim()==='owner@example.invalid'):k==='Lines'?(Array.isArray(v) && v.length>=1 && v.length<=100 && v.every(l=>l && typeof l==='object' && !Array.isArray(l) && Object.keys(l).length===2 && Object.keys(l).every(f=>['ProductId','Quantity'].includes(f)) && (typeof l.ProductId==='string' && /^[A-Za-z0-9_-]{1,100}$/.test(l.ProductId)) && Number.isSafeInteger(l.Quantity) && l.Quantity>=1 && l.Quantity<=10000) && new Set(v.map(l=>l.ProductId)).size===v.length):k==='StockQuantity'?(Number.isSafeInteger(v) && v>=0 && v<=1000000):k==='DoNotContact'?typeof v==='boolean':typeof v==='string' && v.length<=({Notes:3000,Address:1000,Email:254,Phone:32,BusinessNumber:30,Description:2000,SpecificationText:4000}[k] ?? 200)) }}"
+            },
+            {
+              "id": "check7",
+              "name": "check7",
+              "type": "boolean",
+              "value": "={{ (!('Name' in $json.request.payload) || $json.request.payload.Name.length>0) }}"
+            },
+            {
+              "id": "check8",
+              "name": "check8",
+              "type": "boolean",
+              "value": "={{ (!('Title' in $json.request.payload) || $json.request.payload.Title.length>0) }}"
+            },
+            {
+              "id": "check9",
+              "name": "check9",
+              "type": "boolean",
+              "value": "={{ (!$json.request.payload.Email || /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test($json.request.payload.Email)) }}"
+            },
+            {
+              "id": "check10",
+              "name": "check10",
+              "type": "boolean",
+              "value": "={{ (!('CustomerId' in $json.request.payload) || !$json.request.payload.CustomerId || (typeof $json.request.payload.CustomerId==='string' && /^[A-Za-z0-9_-]{1,100}$/.test($json.request.payload.CustomerId))) }}"
+            },
+            {
+              "id": "check11",
+              "name": "check11",
+              "type": "boolean",
+              "value": "={{ (!('DueDate' in $json.request.payload) || (typeof $json.request.payload.DueDate==='string' && /^\\d{4}-\\d{2}-\\d{2}$/.test($json.request.payload.DueDate) && DateTime.fromISO($json.request.payload.DueDate).isValid && DateTime.fromISO($json.request.payload.DueDate).toISODate()===$json.request.payload.DueDate)) }}"
+            },
+            {
+              "id": "check12",
+              "name": "check12",
+              "type": "boolean",
+              "value": "={{ (!('IssueDate' in $json.request.payload) || (typeof $json.request.payload.IssueDate==='string' && /^\\d{4}-\\d{2}-\\d{2}$/.test($json.request.payload.IssueDate) && DateTime.fromISO($json.request.payload.IssueDate).isValid && DateTime.fromISO($json.request.payload.IssueDate).toISODate()===$json.request.payload.IssueDate)) }}"
+            },
+            {
+              "id": "check13",
+              "name": "check13",
+              "type": "boolean",
+              "value": "={{ (!('Priority' in $json.request.payload) || ['low','normal','high'].includes($json.request.payload.Priority)) }}"
+            },
+            {
+              "id": "check14",
+              "name": "check14",
+              "type": "boolean",
+              "value": "={{ ($json.request.action!=='create' || $json.request.table!=='Customers' || (typeof $json.request.payload.Name==='string' && $json.request.payload.Name.length>0)) }}"
+            },
+            {
+              "id": "check15",
+              "name": "check15",
+              "type": "boolean",
+              "value": "={{ ($json.request.action!=='create' || $json.request.table!=='Leads' || (typeof $json.request.payload.Name==='string' && $json.request.payload.Name.length>0 && typeof $json.request.payload.Email==='string' && $json.request.payload.Email.length>0)) }}"
+            },
+            {
+              "id": "check16",
+              "name": "check16",
+              "type": "boolean",
+              "value": "={{ ($json.request.action!=='create' || $json.request.table!=='Tasks' || (typeof $json.request.payload.Title==='string' && $json.request.payload.Title.length>0 && (typeof $json.request.payload.DueDate==='string' && /^\\d{4}-\\d{2}-\\d{2}$/.test($json.request.payload.DueDate) && DateTime.fromISO($json.request.payload.DueDate).isValid && DateTime.fromISO($json.request.payload.DueDate).toISODate()===$json.request.payload.DueDate))) }}"
+            },
+            {
+              "id": "check17",
+              "name": "check17",
+              "type": "boolean",
+              "value": "={{ ($json.request.action!=='create' || $json.request.table!=='Orders' || ((typeof $json.request.payload.CustomerId==='string' && /^[A-Za-z0-9_-]{1,100}$/.test($json.request.payload.CustomerId)) && Array.isArray($json.request.payload.Lines))) }}"
+            },
+            {
+              "id": "check18",
+              "name": "check18",
+              "type": "boolean",
+              "value": "={{ ($json.request.action!=='create' || $json.request.table!=='Invoices' || ((typeof $json.request.payload.OrderId==='string' && /^[A-Za-z0-9_-]{1,100}$/.test($json.request.payload.OrderId)) && (typeof $json.request.payload.IssueDate==='string' && /^\\d{4}-\\d{2}-\\d{2}$/.test($json.request.payload.IssueDate) && DateTime.fromISO($json.request.payload.IssueDate).isValid && DateTime.fromISO($json.request.payload.IssueDate).toISODate()===$json.request.payload.IssueDate) && ['invoice','tax_invoice','receipt'].includes($json.request.payload.DocumentType))) }}"
+            },
+            {
+              "id": "check19",
+              "name": "check19",
+              "type": "boolean",
+              "value": "={{ ($json.request.table!=='Leads' || !('Email' in $json.request.payload) || $json.request.payload.Email.length>0) }}"
+            },
+            {
+              "id": "check20",
+              "name": "check20",
+              "type": "boolean",
+              "value": "={{ ($json.request.action!=='transition' || ['Customers','Leads','Tasks','Orders','Shipments'].includes($json.request.table)) }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "040a6a8e-0fb9-5388-a7e1-73392b359484",
+      "name": "אישור שדות כתיבה וזהות מתוך חוזה השרת",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ Object.keys($json).filter(k=>/^check[0-9]+$/.test(k)).length===21 && Object.entries($json).filter(([k])=>/^check[0-9]+$/.test(k)).every(([,v])=>v===true) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e73656ba-55aa-5f86-80d9-c53c6c99849c",
+      "name": "החזרת בקשת כתיבה מנורמלת בלבד",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "id": "request",
+              "name": "request",
+              "type": "object",
+              "value": "={{ $json.request }}"
+            },
+            {
+              "id": "leaseOwner",
+              "name": "leaseOwner",
+              "type": "string",
+              "value": "={{ $json.leaseOwner }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e0dcd22e-2e70-5539-9241-ea5d1d07cb1c",
+      "name": "דחיית שדות כתיבה או ערכים לא מורשים",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "requestId",
+              "name": "requestId",
+              "type": "string",
+              "value": "={{ String($execution.id) }}"
+            },
+            {
+              "id": "httpStatus",
+              "name": "httpStatus",
+              "type": "number",
+              "value": 422
+            },
+            {
+              "id": "error",
+              "name": "error",
+              "type": "object",
+              "value": {
+                "code": "VALIDATION_ERROR",
+                "message": "יש לבדוק שדות חובה, תאריך, כתובת דואר ופריטי הזמנה. מזהים וסכומים נקבעים בשרת.",
+                "retryable": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6be722da-1a66-55da-9a28-cf20a48615ff",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • אימות טפסים לפני כתיבה עסקית\nשדות allowlist לכל טבלה, נרמול Email, מחרוזות מוגבלות ותאריכים תקינים. Orders מקבלת רק ProductId/Quantity, ללא מחיר או מזהה לקוח שרירותי בלי בדיקת קשר בהמשך. Products מתירה עדכון מלאי ופרטי מוצר עם Version. מזהים, סטטוס, Version וסכומים אינם שדות טופס. אין כתיבה בשער זה.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "נרמול שדות טופס בלי קבלת מזהים או סכומים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "נרמול שדות טופס בלי קבלת מזהים או סכומים": {
+      "main": [
+        [
+          {
+            "node": "בדיקות טופס נפרדות עם תוצאה מפורשת",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בדיקות טופס נפרדות עם תוצאה מפורשת": {
+      "main": [
+        [
+          {
+            "node": "אישור שדות כתיבה וזהות מתוך חוזה השרת",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "אישור שדות כתיבה וזהות מתוך חוזה השרת": {
+      "main": [
+        [
+          {
+            "node": "החזרת בקשת כתיבה מנורמלת בלבד",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "דחיית שדות כתיבה או ערכים לא מורשים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolApiWriteGuard",
+  "active": false
+}

@@ -1,0 +1,395 @@
+{
+  "name": "ERP • תשלום דמו מאושר ללא סליקה",
+  "nodes": [
+    {
+      "id": "6541a293-c69b-55bf-b644-fe1be326a5c6",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "context",
+              "type": "object"
+            },
+            {
+              "name": "order",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d3e805e4-9ce0-5488-90e2-f45f4e4f7d54",
+      "name": "קריאת הזמנה לפני סימון תשלום הדמו",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiFind0001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "table": "Orders",
+            "businessId": "={{ $json.order.fields.OrderId }}"
+          },
+          "schema": [
+            {
+              "id": "table",
+              "displayName": "table",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "businessId",
+              "displayName": "businessId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "f8f0fc53-db01-5e2d-b066-570f71763302",
+      "name": "בדיקה חוזרת של מלאי ונמען",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiOrderCheck"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ $('קבלת קלט מתהליך מורשה').first().json.context }}",
+            "record": "={{ $json.record }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "record",
+              "displayName": "record",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "46173e9b-2657-55e1-8776-6b36a1cd8ccc",
+      "name": "תשלום מדומה חדש או תשלום שכבר תועד",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "חדש",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.valid===true && $('קריאת הזמנה לפני סימון תשלום הדמו').first().json.record.fields.PaymentMode==='demo' && $('קריאת הזמנה לפני סימון תשלום הדמו').first().json.record.fields.Status==='new' && $('קריאת הזמנה לפני סימון תשלום הדמו').first().json.record.fields.PaymentStatus==='pending' }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "קיים",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('קריאת הזמנה לפני סימון תשלום הדמו').first().json.record.fields.PaymentMode==='demo' && $('קריאת הזמנה לפני סימון תשלום הדמו').first().json.record.fields.Status==='paid' && $('קריאת הזמנה לפני סימון תשלום הדמו').first().json.record.fields.PaymentStatus==='simulated_paid' && $('קריאת הזמנה לפני סימון תשלום הדמו').first().json.record.fields.PaymentReference==='DEMO-PAY-'+$('קריאת הזמנה לפני סימון תשלום הדמו').first().json.record.fields.OrderId.slice(-12).toUpperCase() }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "c978e1c8-c7ef-52b4-8367-8c5912b12189",
+      "name": "סימון שולם בדמו ללא פנייה לסולק",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiPersist01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "table": "Orders",
+            "create": false,
+            "recordId": "={{ $('קריאת הזמנה לפני סימון תשלום הדמו').first().json.record.id }}",
+            "fields": "={{ {Status:'paid',PaymentMode:'demo',PaymentStatus:'simulated_paid',PaymentReference:'DEMO-PAY-'+$('קריאת הזמנה לפני סימון תשלום הדמו').first().json.record.fields.OrderId.slice(-12).toUpperCase(),Version:Number($('קריאת הזמנה לפני סימון תשלום הדמו').first().json.record.fields.Version)+1} }}",
+            "leaseOwner": "={{ $('קבלת קלט מתהליך מורשה').first().json.context.meta.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "table",
+              "displayName": "table",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "create",
+              "displayName": "create",
+              "type": "boolean",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recordId",
+              "displayName": "recordId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fields",
+              "displayName": "fields",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "1784285b-cd1e-5910-8a33-0cfbb80d5f6b",
+      "name": "אישור תשלום דמו שנשמר",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": "={{ $json.ok===true || Boolean($json.valid) }}"
+            },
+            {
+              "id": "data",
+              "name": "data",
+              "type": "object",
+              "value": "={{ $json.data ?? $('קריאת הזמנה לפני סימון תשלום הדמו').first().json.record }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "5b583672-2c4c-52e9-878d-2f19ba4b67b8",
+      "name": "דחיית עסקה שאינה תשלום דמו תקין",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        300
+      ],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "DEMO_PAYMENT_NOT_ALLOWED"
+      }
+    },
+    {
+      "id": "346d699f-4388-5731-b543-dea96c89cc78",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • תשלום דמו מאושר ללא סליקה\nלא מקבל מספר כרטיס, CVV, מחיר, status או paymentReference מהלקוח. מאמת מחדש מלאי וכתובת הבעלים. paid מתייחס לסימולציה בלבד ומלווה ב־PaymentMode=demo ו־simulated_paid. ניסיון חוזר אינו מגדיל Version פעם נוספת. אין חיוב או תקבול אמיתי; אין הפחתת מלאי בסימולציה זו.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "קריאת הזמנה לפני סימון תשלום הדמו",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת הזמנה לפני סימון תשלום הדמו": {
+      "main": [
+        [
+          {
+            "node": "בדיקה חוזרת של מלאי ונמען",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בדיקה חוזרת של מלאי ונמען": {
+      "main": [
+        [
+          {
+            "node": "תשלום מדומה חדש או תשלום שכבר תועד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "תשלום מדומה חדש או תשלום שכבר תועד": {
+      "main": [
+        [
+          {
+            "node": "סימון שולם בדמו ללא פנייה לסולק",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "אישור תשלום דמו שנשמר",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "דחיית עסקה שאינה תשלום דמו תקין",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סימון שולם בדמו ללא פנייה לסולק": {
+      "main": [
+        [
+          {
+            "node": "אישור תשלום דמו שנשמר",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolDemoPay0001",
+  "active": false
+}

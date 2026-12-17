@@ -1,0 +1,352 @@
+{
+  "name": "ERP • רישום תקלה וניסיון חוזר לחשבונית",
+  "nodes": [
+    {
+      "id": "2ff45c62-2f25-58d7-ba58-12766d0fbf2e",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "invoiceRecordId",
+              "type": "string"
+            },
+            {
+              "name": "stage",
+              "type": "string"
+            },
+            {
+              "name": "retryable",
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a6da91cb-18ee-54e8-8bea-6009c669348d",
+      "name": "קריאת מסמך לפני רישום תקלה",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "get",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Invoices"
+        },
+        "id": "={{ $json.invoiceRecordId }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "e4ee7657-65a0-552b-a401-fb9134de19be",
+      "name": "קריאת ניסיונות הפקה קיימים",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_INVOICE_JOBS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "invoiceRecordId",
+              "condition": "eq",
+              "keyValue": "={{ $('קבלת קלט מתהליך מורשה').first().json.invoiceRecordId }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "42890fb5-5f86-5efb-87fa-6f8706b60a08",
+      "name": "אין לדרוס מסמך שהופק או שולם",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ !['issued','paid','void'].includes($('קריאת מסמך לפני רישום תקלה').first().json.fields.Status) && !($('קריאת מסמך לפני רישום תקלה').first().json.fields.Status==='error' && !$('קבלת קלט מתהליך מורשה').first().json.retryable) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "656635c7-2fa7-5fd4-83d5-61b996ca266f",
+      "name": "שמירת שגיאה גלויה ומצב ניסיון חוזר",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "update",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('קבלת קלט מתהליך מורשה').first().json.invoiceRecordId }}",
+            "Status": "={{ ($('קבלת קלט מתהליך מורשה').first().json.retryable && Boolean($('קריאת ניסיונות הפקה קיימים').first().json.id) && Number($('קריאת ניסיונות הפקה קיימים').first().json.attempts ?? 0)<3)?'queued':'error' }}",
+            "ErrorMessage": "={{ 'ERP: '+$('קבלת קלט מתהליך מורשה').first().json.stage+' — הפעולה לא הושלמה. יש לבדוק את מצב העבודה לפני ניסיון חוזר.' }}",
+            "Version": "={{ Number($('קריאת מסמך לפני רישום תקלה').first().json.fields.Version || 1)+1 }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "ErrorMessage",
+              "displayName": "ErrorMessage",
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Version",
+              "displayName": "Version",
+              "type": "number",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {
+          "typecast": false
+        }
+      }
+    },
+    {
+      "id": "cecac343-7f75-598f-a3ff-aedbbb58c771",
+      "name": "רישום שלב הכשל בלי איפוס מזהים",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_INVOICE_JOBS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "invoiceRecordId",
+              "condition": "eq",
+              "keyValue": "={{ $('קבלת קלט מתהליך מורשה').first().json.invoiceRecordId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lastError": "={{ $('קבלת קלט מתהליך מורשה').first().json.stage }}"
+          }
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "9bd108f0-902d-5237-b661-0788b691bfde",
+      "name": "החזרת כשל מסודר ללא פרטי ספק",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1800,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "error",
+              "name": "error",
+              "type": "object",
+              "value": "={{ {code:$('קבלת קלט מתהליך מורשה').first().json.stage,message:'הפעולה לא הושלמה. מצב החשבונית והעבודה נשמרו לבדיקה.',retryable:Boolean($('קבלת קלט מתהליך מורשה').first().json.retryable && Boolean($('קריאת ניסיונות הפקה קיימים').first().json.id) && Number($('קריאת ניסיונות הפקה קיימים').first().json.attempts ?? 0)<3)}  }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8debbd04-18be-539b-8c93-57eacc25cdb4",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • רישום תקלה וניסיון חוזר לחשבונית\nשגיאה נשמרת במקור העסקי וב־lastError של העבודה בלי מחיקת מזהי קובץ/טיוטה/הודעה. כשל משלוח חוזר לתור עד שלושה ניסיונות; כשל אימות או מספור דורש בדיקה. issued/paid/void אינם נדרסים. הודעת משתמש אינה כוללת תשובת ספק, טוקנים או stack.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "קריאת מסמך לפני רישום תקלה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת מסמך לפני רישום תקלה": {
+      "main": [
+        [
+          {
+            "node": "קריאת ניסיונות הפקה קיימים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת ניסיונות הפקה קיימים": {
+      "main": [
+        [
+          {
+            "node": "אין לדרוס מסמך שהופק או שולם",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "אין לדרוס מסמך שהופק או שולם": {
+      "main": [
+        [
+          {
+            "node": "שמירת שגיאה גלויה ומצב ניסיון חוזר",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "רישום שלב הכשל בלי איפוס מזהים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שמירת שגיאה גלויה ומצב ניסיון חוזר": {
+      "main": [
+        [
+          {
+            "node": "רישום שלב הכשל בלי איפוס מזהים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "רישום שלב הכשל בלי איפוס מזהים": {
+      "main": [
+        [
+          {
+            "node": "החזרת כשל מסודר ללא פרטי ספק",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolInvoiceError1",
+  "active": false
+}

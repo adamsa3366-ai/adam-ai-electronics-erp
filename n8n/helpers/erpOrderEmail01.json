@@ -1,0 +1,385 @@
+{
+  "name": "ERP • משלוח אישור הזמנה ללא כפילות",
+  "nodes": [
+    {
+      "id": "3ed801ec-60c1-5030-b235-4f5f117ade38",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "document",
+              "type": "object"
+            },
+            {
+              "name": "job",
+              "type": "object"
+            },
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e163313d-2a06-5e0c-af49-a226d0a924ca",
+      "name": "קריאת מצב השליחה העדכני",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_INVOICE_JOBS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "invoiceRecordId",
+              "condition": "eq",
+              "keyValue": "={{ $('קבלת קלט מתהליך מורשה').first().json.document.InvoiceRecordId }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      }
+    },
+    {
+      "id": "daec6af4-864c-57c8-948b-65cc15de8a8b",
+      "name": "יש הודעה שנשלחה ותועדה",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ typeof $json.gmailMessageId==='string' && $json.gmailMessageId.length>0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ff3ad1dd-db2c-5f1a-bfed-ca70a8207bbd",
+      "name": "שימוש באותה טיוטה שמורה",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolOrderDraft01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "document": "={{ $('קבלת קלט מתהליך מורשה').first().json.document }}",
+            "job": "={{ $json }}",
+            "leaseOwner": "={{ $('קבלת קלט מתהליך מורשה').first().json.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "document",
+              "displayName": "document",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "job",
+              "displayName": "job",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "1545f3d6-2b4c-5971-9ba9-e7dc9b97be62",
+      "name": "תיעוד התחלת ניסיון שליחה",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_INVOICE_JOBS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "invoiceRecordId",
+              "condition": "eq",
+              "keyValue": "={{ $('קבלת קלט מתהליך מורשה').first().json.document.InvoiceRecordId }}"
+            },
+            {
+              "keyName": "idempotencyKey",
+              "condition": "eq",
+              "keyValue": "={{ $('קבלת קלט מתהליך מורשה').first().json.job.idempotencyKey }}"
+            },
+            {
+              "keyName": "gmailDraftId",
+              "condition": "eq",
+              "keyValue": "={{ $json.job.gmailDraftId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "stage": "={{ $json.job.gmailMessageId?'sent':'sending' }}"
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "bd96a5e0-33b2-5e62-9f33-1e8547609b82",
+      "name": "שליחה או שחזור אותה הודעה",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolOrderSend001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "document": "={{ $('קבלת קלט מתהליך מורשה').first().json.document }}",
+            "job": "={{ $json }}",
+            "leaseOwner": "={{ $('קבלת קלט מתהליך מורשה').first().json.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "document",
+              "displayName": "document",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "job",
+              "displayName": "job",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "faca5d7e-8222-5fc8-8ca4-0abd7c2f6f9e",
+      "name": "החזרת משלוח מתועד ללא כפילות",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1800,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "document",
+              "name": "document",
+              "type": "object",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.document }}"
+            },
+            {
+              "id": "job",
+              "name": "job",
+              "type": "object",
+              "value": "={{ $json.job ?? $json }}"
+            },
+            {
+              "id": "leaseOwner",
+              "name": "leaseOwner",
+              "type": "string",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.leaseOwner }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "cc84b645-8224-580c-a46c-50c08b016338",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • משלוח אישור הזמנה ללא כפילות\nאישור הזמנה דמו לבעלים בלבד. checkpoint תפעולי במרחב ORDERCONF נפרד ממספור החשבוניות. טיוטה נשמרת לפני שליחה; retry משתמש באותו draftId. אין הודעה חלופית אם התוצאה אינה ודאית.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "קריאת מצב השליחה העדכני",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת מצב השליחה העדכני": {
+      "main": [
+        [
+          {
+            "node": "יש הודעה שנשלחה ותועדה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "יש הודעה שנשלחה ותועדה": {
+      "main": [
+        [
+          {
+            "node": "החזרת משלוח מתועד ללא כפילות",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "שימוש באותה טיוטה שמורה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שימוש באותה טיוטה שמורה": {
+      "main": [
+        [
+          {
+            "node": "תיעוד התחלת ניסיון שליחה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "תיעוד התחלת ניסיון שליחה": {
+      "main": [
+        [
+          {
+            "node": "שליחה או שחזור אותה הודעה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שליחה או שחזור אותה הודעה": {
+      "main": [
+        [
+          {
+            "node": "החזרת משלוח מתועד ללא כפילות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolOrderEmail01",
+  "active": false
+}

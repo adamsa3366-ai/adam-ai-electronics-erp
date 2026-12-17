@@ -1,0 +1,278 @@
+{
+  "name": "ERP • אימות עסקה לפני אישור וחשבונית",
+  "nodes": [
+    {
+      "id": "1bfc90cb-abb1-5767-93d4-bf1916dbee58",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "context",
+              "type": "object"
+            },
+            {
+              "name": "record",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "98432ad3-d335-5b51-9ef4-c42f4c327fca",
+      "name": "קריאת לקוח לאישור העסקה",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiFind0001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "table": "Customers",
+            "businessId": "={{ $json.record.fields.CustomerId }}"
+          },
+          "schema": [
+            {
+              "id": "table",
+              "displayName": "table",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "businessId",
+              "displayName": "businessId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "337264dd-c2fd-5ade-a198-24cde6890bea",
+      "name": "בדיקת מלאי מקורי לפני אישור",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiDataset01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "table": "Products"
+          },
+          "schema": [
+            {
+              "id": "table",
+              "displayName": "table",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "37e3d464-1fad-5bd6-b840-b9a016f8cb66",
+      "name": "שמירת מחירי העסקה ובדיקת שורות קיימות",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "record",
+              "name": "record",
+              "type": "object",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.record }}"
+            },
+            {
+              "id": "customer",
+              "name": "customer",
+              "type": "object",
+              "value": "={{ $('קריאת לקוח לאישור העסקה').first().json }}"
+            },
+            {
+              "id": "catalog",
+              "name": "catalog",
+              "type": "object",
+              "value": "={{ $json }}"
+            },
+            {
+              "id": "lines",
+              "name": "lines",
+              "type": "array",
+              "value": "={{ Array.isArray(String($('קבלת קלט מתהליך מורשה').first().json.record.fields.LineItemsJson ?? '[]').parseJson())?String($('קבלת קלט מתהליך מורשה').first().json.record.fields.LineItemsJson ?? '[]').parseJson():[] }}"
+            }
+          ]
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "ff2ff1cb-c2fe-5721-b374-fef56bee2e1b",
+      "name": "אישור מלאי וסכומים בלי לשנות מחיר שסוכם",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "valid",
+              "name": "valid",
+              "type": "boolean",
+              "value": "={{ $json.customer.count===1 && $json.customer.record.fields.Status==='active' && (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String($json.customer.record.fields.Email ?? '').trim().toLowerCase()) && !String($json.customer.record.fields.Email ?? '').trim().toLowerCase().endsWith('.invalid') && (false || String($json.customer.record.fields.Email ?? '').trim().toLowerCase()===\"owner@example.invalid\")) && $json.catalog.ok===true && $json.record.fields.Currency==='ILS' && $json.lines.length>=1 && $json.lines.length<=100 && new Set($json.lines.map(l=>l.ProductId)).size===$json.lines.length && $json.lines.every(l=>typeof l.ProductId==='string' && typeof l.Name==='string' && l.Name.length>=1 && Number.isSafeInteger(l.UnitPriceAgorot) && l.UnitPriceAgorot>=0 && l.PriceIncludesVat===true && Number.isSafeInteger(l.Quantity) && l.Quantity>=1 && l.Quantity<=10000 && $json.catalog.records.filter(p=>p.fields.ProductId===l.ProductId).length===1 && $json.catalog.records.filter(p=>p.fields.ProductId===l.ProductId).every(p=>p.fields.Currency==='ILS' && p.fields.InStock===true && Number.isSafeInteger(p.fields.StockQuantity) && p.fields.StockQuantity>=l.Quantity)) && Number.isSafeInteger($json.lines.reduce((sum,line)=>sum+Number(line.UnitPriceAgorot)*Number(line.Quantity),0)) && $json.lines.reduce((sum,line)=>sum+Number(line.UnitPriceAgorot)*Number(line.Quantity),0)>0 && $json.lines.reduce((sum,line)=>sum+Number(line.UnitPriceAgorot)*Number(line.Quantity),0)<=1e11 && Math.round(Number($json.record.fields.Total)*100)===$json.lines.reduce((sum,line)=>sum+Number(line.UnitPriceAgorot)*Number(line.Quantity),0) && Math.round(Number($json.record.fields.Amount)*100)+Math.round(Number($json.record.fields.VatAmount)*100)===$json.lines.reduce((sum,line)=>sum+Number(line.UnitPriceAgorot)*Number(line.Quantity),0) }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f0d5205d-380f-5a99-924b-83ed6d9dc0d2",
+      "name": "שורות עסקה פגומות אינן מתירות אישור",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "valid",
+              "name": "valid",
+              "type": "boolean",
+              "value": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "483f0a83-eace-5ed0-9883-48f8a01dd8cc",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • אימות עסקה לפני אישור וחשבונית\nבודק מחדש מלאי ולקוח פעיל עם נמען דמו מאושר. מחיר העסקה נשאר מתמונת השורות שסוכמה; שינוי מחיר בקטלוג אינו נכתב בשקט להזמנה. הסכומים חייבים להתאים לשורות ולנטו+מס. אין הפחתת מלאי או סימון תשלום; אלה אינם חלק מהאישור הלימודי.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "קריאת לקוח לאישור העסקה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת לקוח לאישור העסקה": {
+      "main": [
+        [
+          {
+            "node": "בדיקת מלאי מקורי לפני אישור",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בדיקת מלאי מקורי לפני אישור": {
+      "main": [
+        [
+          {
+            "node": "שמירת מחירי העסקה ובדיקת שורות קיימות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שמירת מחירי העסקה ובדיקת שורות קיימות": {
+      "main": [
+        [
+          {
+            "node": "אישור מלאי וסכומים בלי לשנות מחיר שסוכם",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "שורות עסקה פגומות אינן מתירות אישור",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolApiOrderCheck",
+  "active": false
+}

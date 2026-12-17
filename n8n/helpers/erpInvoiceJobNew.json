@@ -1,0 +1,317 @@
+{
+  "name": "ERP • שמירת עבודת הפקה חדשה",
+  "nodes": [
+    {
+      "id": "35b5132f-f363-5fe4-bb67-f096e7138f4c",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "document",
+              "type": "object"
+            },
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            },
+            {
+              "name": "contentHash",
+              "type": "string"
+            },
+            {
+              "name": "number",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ab84fe74-9cd0-5d7f-ad2d-3a4d1bc78e59",
+      "name": "יצירה או איתור של עבודת הפקה",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_INVOICE_JOBS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "invoiceRecordId",
+              "condition": "eq",
+              "keyValue": "={{ $json.document.InvoiceRecordId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoiceRecordId": "={{ $json.document.InvoiceRecordId }}",
+            "invoiceId": "={{ $json.document.InvoiceId }}"
+          }
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "225de2ab-84fc-58b3-9129-4d04ee425d8e",
+      "name": "שמירת חתימה ומספר רק בפעם הראשונה",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_INVOICE_JOBS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "invoiceRecordId",
+              "condition": "eq",
+              "keyValue": "={{ $('קבלת קלט מתהליך מורשה').first().json.document.InvoiceRecordId }}"
+            },
+            {
+              "keyName": "idempotencyKey",
+              "condition": "isEmpty",
+              "keyValue": ""
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoiceNumber": "={{ String($('קבלת קלט מתהליך מורשה').first().json.number).padStart(4,'0') }}",
+            "idempotencyKey": "={{ $('קבלת קלט מתהליך מורשה').first().json.contentHash }}",
+            "stage": "allocated",
+            "attempts": 0
+          }
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "624a3c2f-b65d-5c59-80cd-ecdce916309c",
+      "name": "קריאת העבודה הקבועה לאחר שמירה",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_INVOICE_JOBS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "invoiceRecordId",
+              "condition": "eq",
+              "keyValue": "={{ $('קבלת קלט מתהליך מורשה').first().json.document.InvoiceRecordId }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      }
+    },
+    {
+      "id": "b0a26e8e-a147-564e-ad1f-c5245968407c",
+      "name": "אימות שהעבודה שייכת לאותו תוכן ומספר",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.idempotencyKey===$('קבלת קלט מתהליך מורשה').first().json.contentHash && $json.invoiceNumber===String($('קבלת קלט מתהליך מורשה').first().json.number).padStart(4,'0') }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "22e2dd5b-2f8e-5696-8d08-307a9b808c2f",
+      "name": "החזרת עבודה ומספר קבוע",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "document",
+              "name": "document",
+              "type": "object",
+              "value": "={{ {...$('קבלת קלט מתהליך מורשה').first().json.document,InvoiceNumber:$json.invoiceNumber} }}"
+            },
+            {
+              "id": "job",
+              "name": "job",
+              "type": "object",
+              "value": "={{ {...$json,driveFileId:$json.driveFileId ?? '',gmailDraftId:$json.gmailDraftId ?? '',gmailMessageId:$json.gmailMessageId ?? '',lastError:$json.lastError ?? ''} }}"
+            },
+            {
+              "id": "leaseOwner",
+              "name": "leaseOwner",
+              "type": "string",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.leaseOwner }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e57a53f1-d4f8-5342-acd1-5d45accd72a6",
+      "name": "עצירת עבודת הפקה שאינה תואמת",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        300
+      ],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "JOB_CONTENT_CONFLICT: לא משנים חתימה או מספר של עבודה קיימת."
+      }
+    },
+    {
+      "id": "640d5b79-96c3-5ff6-a10c-c769cc36757b",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • שמירת עבודת הפקה חדשה\nפנימי בלבד אחרי הקצאה תחת נעילה. Upsert מאתר עבודה לפי מזהה חשבונית ואינו מאפס checkpoints. חתימה ומספר נכתבים רק כשהחתימה ריקה; קריאה חוזרת מאמתת התאמה. שומר מזהים ו־hash בלבד, ללא פרטי לקוח. idempotencyKey בטבלת התפעול הוא hash תוכן, לא מפתח הבקשה העסקית.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "יצירה או איתור של עבודת הפקה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "יצירה או איתור של עבודת הפקה": {
+      "main": [
+        [
+          {
+            "node": "שמירת חתימה ומספר רק בפעם הראשונה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שמירת חתימה ומספר רק בפעם הראשונה": {
+      "main": [
+        [
+          {
+            "node": "קריאת העבודה הקבועה לאחר שמירה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת העבודה הקבועה לאחר שמירה": {
+      "main": [
+        [
+          {
+            "node": "אימות שהעבודה שייכת לאותו תוכן ומספר",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "אימות שהעבודה שייכת לאותו תוכן ומספר": {
+      "main": [
+        [
+          {
+            "node": "החזרת עבודה ומספר קבוע",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "עצירת עבודת הפקה שאינה תואמת",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolInvoiceJobNew",
+  "active": false
+}

@@ -1,0 +1,251 @@
+{
+  "name": "ERP • חיפוש מוצר לפי שאלה או מזהה",
+  "nodes": [
+    {
+      "id": "ac1e7f71-bcba-52d5-b8df-528c87b81dd4",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "question",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "0a2dfe75-d6e6-54ee-9615-551b3f24e1d8",
+      "name": "איתור מזהה או מקט מדויק בשאלה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "question",
+              "name": "question",
+              "type": "string",
+              "value": "={{ String($json.question).slice(0,500) }}"
+            },
+            {
+              "id": "lookupKey",
+              "name": "lookupKey",
+              "type": "string",
+              "value": "={{ String($json.question).toUpperCase().match(/\\bBUG-\\d+\\b/)?.[0] ?? '' }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "9618f4df-a494-5b9b-b037-c712adfa2f10",
+      "name": "בחירה בחיפוש מדויק כשיש מזהה",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.lookupKey.length > 0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "900708c8-b562-5cfa-ba91-b726fe2a3575",
+      "name": "בדיקת מוצר במחיר ובמלאי עדכניים",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Products"
+        },
+        "filterByFormula": "={{ 'AND(NOT({IsSynthetic}),OR({ProductId}=' + JSON.stringify($json.lookupKey) + ',{SKU}=' + JSON.stringify($json.lookupKey) + '))' }}",
+        "returnAll": false,
+        "limit": 1,
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "dc56ea3a-b59c-5fff-9ad3-00db0b50ed4d",
+      "name": "החזרת פרטי מוצר מאומתים",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "response",
+              "name": "response",
+              "type": "object",
+              "value": "={{ {source:'airtable-products',isLiveProductData:true,checkedAt:$now.toUTC().toISO(),found:Boolean($json.id),matches:$json.id?[{productId:$json.fields.ProductId,sku:$json.fields.SKU,name:$json.fields.Name,category:$json.fields.Category,priceIls:Number($json.fields.Price).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2}),priceIncludesVat:$json.fields.PriceIncludesVat===true,currency:$json.fields.Currency ?? 'ILS',inStock:$json.fields.InStock===true,stockQuantity:$json.fields.StockQuantity ?? null,isSynthetic:$json.fields.IsSynthetic===true,imageUrl:$json.fields.ImagePath ?? null,priceDate:$json.fields.PriceDate,priceSource:$json.fields.DataOrigin,stockKnown:true,description:String($json.fields.Description ?? '').slice(0,1000)}]:[]} }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "33277161-5345-5341-9644-a7fe6d9ad04a",
+      "name": "חיפוש תיאור כשאין מזהה מדויק",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolCatalogRag001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "question": "={{ $json.question }}"
+          },
+          "schema": [
+            {
+              "id": "question",
+              "displayName": "question",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "926c4be7-3703-5742-81fd-356704c7f291",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • חיפוש מוצר לפי שאלה או מזהה\nקלט question. מזהה DEMO או מקט AEL נבדקים ישירות ב־Airtable, לא בחיפוש סמנטי. בהיעדר מזהה מחפש תיאור ב־RAG. מחזיר response עקבי ומסמן במפורש האם המחיר והמלאי נקראו ממקור חי. אין גישה לטבלאות לקוחות.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "איתור מזהה או מקט מדויק בשאלה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "איתור מזהה או מקט מדויק בשאלה": {
+      "main": [
+        [
+          {
+            "node": "בחירה בחיפוש מדויק כשיש מזהה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בחירה בחיפוש מדויק כשיש מזהה": {
+      "main": [
+        [
+          {
+            "node": "בדיקת מוצר במחיר ובמלאי עדכניים",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "חיפוש תיאור כשאין מזהה מדויק",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בדיקת מוצר במחיר ובמלאי עדכניים": {
+      "main": [
+        [
+          {
+            "node": "החזרת פרטי מוצר מאומתים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolProductLookup",
+  "active": false
+}

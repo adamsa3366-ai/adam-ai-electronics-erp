@@ -1,0 +1,148 @@
+{
+  "Customers": {
+    "primaryField": "CustomerId",
+    "fields": {
+      "CustomerId": "singleLineText",
+      "Name": "singleLineText",
+      "Email": "email",
+      "Phone": "phoneNumber",
+      "Company": "singleLineText",
+      "BusinessNumber": "singleLineText",
+      "Address": "multilineText",
+      "Status": "singleLineText",
+      "Version": "number",
+      "Created": "createdTime"
+    }
+  },
+  "Leads": {
+    "primaryField": "Name",
+    "fields": {
+      "Name": "singleLineText",
+      "Email": "email",
+      "Company": "singleLineText",
+      "Status": "singleLineText",
+      "LeadId": "singleLineText",
+      "NormalizedEmail": "singleLineText",
+      "GmailThreadId": "singleLineText",
+      "LastContactedAt": "dateTime",
+      "ContactAttempts": "number",
+      "DoNotContact": "checkbox",
+      "Notes": "multilineText",
+      "ErrorMessage": "multilineText",
+      "Version": "number",
+      "Created": "createdTime"
+    }
+  },
+  "Products": {
+    "primaryField": "Name",
+    "fields": {
+      "Name": "singleLineText",
+      "Category": "singleLineText",
+      "Price": "currency",
+      "Description": "multilineText",
+      "InStock": "checkbox",
+      "ProductId": "singleLineText",
+      "SKU": "singleLineText",
+      "StockQuantity": "number",
+      "PriceIncludesVat": "checkbox",
+      "Currency": "singleLineText",
+      "PriceDate": "date",
+      "Brand": "singleLineText",
+      "Model": "singleLineText",
+      "SpecificationText": "multilineText",
+      "ImagePath": "singleLineText",
+      "IsSynthetic": "checkbox",
+      "DataOrigin": "singleLineText",
+      "WarrantyMonths": "number",
+      "UpdatedAt": "dateTime",
+      "Version": "number"
+    }
+  },
+  "Orders": {
+    "primaryField": "OrderId",
+    "fields": {
+      "OrderId": "singleLineText",
+      "CustomerId": "singleLineText",
+      "Status": "singleLineText",
+      "LineItemsJson": "multilineText",
+      "Amount": "currency",
+      "VatAmount": "currency",
+      "Total": "currency",
+      "Currency": "singleLineText",
+      "Notes": "multilineText",
+      "IdempotencyKey": "singleLineText",
+      "Version": "number",
+      "Created": "createdTime",
+      "OrderNumber": "singleLineText",
+      "PaymentMode": "singleLineText",
+      "PaymentStatus": "singleLineText",
+      "PaymentReference": "singleLineText",
+      "ShipmentId": "singleLineText",
+      "TrackingNumber": "singleLineText",
+      "ConfirmationEmailStatus": "singleLineText",
+      "ConfirmationMessageId": "singleLineText",
+      "PayerName": "singleLineText",
+      "PayerEmail": "email",
+      "ShippingAddress": "multilineText",
+      "InvoiceId": "singleLineText"
+    }
+  },
+  "Invoices": {
+    "primaryField": "InvoiceNumber",
+    "fields": {
+      "InvoiceNumber": "singleLineText",
+      "CustomerId": "singleLineText",
+      "Amount": "currency",
+      "VatAmount": "currency",
+      "Total": "currency",
+      "Status": "singleLineText",
+      "PdfUrl": "url",
+      "InvoiceId": "singleLineText",
+      "OrderId": "singleLineText",
+      "DocumentType": "singleLineText",
+      "IssueDate": "date",
+      "VatRate": "number",
+      "LineItemsJson": "multilineText",
+      "CustomerNameSnapshot": "singleLineText",
+      "Currency": "singleLineText",
+      "DriveFileId": "singleLineText",
+      "IdempotencyKey": "singleLineText",
+      "GeneratedAt": "dateTime",
+      "ErrorMessage": "multilineText",
+      "Version": "number",
+      "Created": "createdTime",
+      "PaymentMode": "singleLineText",
+      "PaymentStatus": "singleLineText"
+    }
+  },
+  "Tasks": {
+    "primaryField": "Title",
+    "fields": {
+      "Title": "singleLineText",
+      "Status": "singleLineText",
+      "TaskId": "singleLineText",
+      "DueDate": "date",
+      "Priority": "singleLineText",
+      "Notes": "multilineText",
+      "CustomerId": "singleLineText",
+      "Version": "number",
+      "Created": "createdTime"
+    }
+  },
+  "Shipments": {
+    "primaryField": "ShipmentId",
+    "fields": {
+      "ShipmentId": "singleLineText",
+      "OrderId": "singleLineText",
+      "TrackingNumber": "singleLineText",
+      "Status": "singleLineText",
+      "Carrier": "singleLineText",
+      "RecipientName": "singleLineText",
+      "RecipientEmail": "email",
+      "ShippingAddress": "multilineText",
+      "PaymentMode": "singleLineText",
+      "Version": "number",
+      "Created": "createdTime"
+    }
+  }
+}

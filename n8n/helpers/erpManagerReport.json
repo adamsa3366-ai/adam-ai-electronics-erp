@@ -1,0 +1,269 @@
+{
+  "name": "ERP • חישוב דוח כספי לבעלים",
+  "nodes": [
+    {
+      "id": "480ba6a2-205b-5f45-af82-32d1b0324549",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "periodStart",
+              "type": "string"
+            },
+            {
+              "name": "periodEnd",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8d7dfb49-67be-577f-a03f-e47ad91d8172",
+      "name": "קריאת כל החשבוניות לדוח",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Invoices"
+        },
+        "filterByFormula": "",
+        "returnAll": true,
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "1634a4ca-d615-5cf0-ab20-c0af6860bcbc",
+      "name": "הכנת סכומים באגורות ותקופה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "Status",
+              "name": "Status",
+              "type": "string",
+              "value": "={{ $json.fields?.PaymentMode==='demo'?'demo_paid':($json.fields?.Status ?? 'no_data') }}"
+            },
+            {
+              "id": "TotalAgorot",
+              "name": "TotalAgorot",
+              "type": "number",
+              "value": "={{ (Number.isFinite(Number($json.fields?.Total)) && Number($json.fields?.Total) >= 0) ? Math.round(Number($json.fields.Total) * 100) : 0 }}"
+            },
+            {
+              "id": "RecordCount",
+              "name": "RecordCount",
+              "type": "number",
+              "value": "={{ $json.id ? 1 : 0 }}"
+            },
+            {
+              "id": "InvalidAmountCount",
+              "name": "InvalidAmountCount",
+              "type": "number",
+              "value": "={{ $json.id && !(Number.isFinite(Number($json.fields?.Total)) && Number($json.fields?.Total) >= 0) ? 1 : 0 }}"
+            },
+            {
+              "id": "PeriodInvoiceCount",
+              "name": "PeriodInvoiceCount",
+              "type": "number",
+              "value": "={{ $json.id && (DateTime.fromISO(String($json.fields?.Created ?? '')).setZone('Asia/Jerusalem').toISODate() >= $('קבלת קלט מתהליך מורשה').first().json.periodStart && DateTime.fromISO(String($json.fields?.Created ?? '')).setZone('Asia/Jerusalem').toISODate() <= $('קבלת קלט מתהליך מורשה').first().json.periodEnd) ? 1 : 0 }}"
+            },
+            {
+              "id": "PeriodPaidAgorot",
+              "name": "PeriodPaidAgorot",
+              "type": "number",
+              "value": "={{ $json.fields?.Status === 'paid' && (DateTime.fromISO(String($json.fields?.Created ?? '')).setZone('Asia/Jerusalem').toISODate() >= $('קבלת קלט מתהליך מורשה').first().json.periodStart && DateTime.fromISO(String($json.fields?.Created ?? '')).setZone('Asia/Jerusalem').toISODate() <= $('קבלת קלט מתהליך מורשה').first().json.periodEnd) ? ((Number.isFinite(Number($json.fields?.Total)) && Number($json.fields?.Total) >= 0) ? Math.round(Number($json.fields.Total) * 100) : 0) : 0 }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "662713c4-898c-5281-b7bc-28a10d941524",
+      "name": "סיכום סכומים וכמויות לפי מצב",
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "sum",
+              "field": "TotalAgorot"
+            },
+            {
+              "aggregation": "sum",
+              "field": "RecordCount"
+            },
+            {
+              "aggregation": "sum",
+              "field": "InvalidAmountCount"
+            },
+            {
+              "aggregation": "sum",
+              "field": "PeriodInvoiceCount"
+            },
+            {
+              "aggregation": "sum",
+              "field": "PeriodPaidAgorot"
+            }
+          ]
+        },
+        "fieldsToSplitBy": "Status",
+        "options": {
+          "outputFormat": "separateItems"
+        }
+      }
+    },
+    {
+      "id": "043d316f-954a-58e6-ba7b-8706e8f2b466",
+      "name": "ריכוז קבוצות לדוח יחיד",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "statuses",
+        "options": {}
+      }
+    },
+    {
+      "id": "4e9ca308-89b4-5afd-bf5b-7f439ad09f09",
+      "name": "החזרת דוח מחושב ללא פרטי לקוחות",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "report",
+              "name": "report",
+              "type": "object",
+              "value": "={{ {periodStart:$('קבלת קלט מתהליך מורשה').first().json.periodStart,periodEnd:$('קבלת קלט מתהליך מורשה').first().json.periodEnd,currency:'ILS',periodBasis:'Created date in Asia/Jerusalem; paid only; demo_paid is simulation, excluded from actual paid/open totals',invoiceCount:$json.statuses.reduce((a,s)=>a+Number(s.sum_RecordCount ?? 0),0),invalidInvoiceCount:$json.statuses.reduce((a,s)=>a+Number(s.sum_InvalidAmountCount ?? 0),0),periodInvoiceCount:$json.statuses.reduce((a,s)=>a+Number(s.sum_PeriodInvoiceCount ?? 0),0),periodPaidIls:(Number($json.statuses.find(s=>s.Status==='paid')?.sum_PeriodPaidAgorot ?? 0)/100).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2}),openIssuedIls:(Number($json.statuses.find(s=>s.Status==='issued')?.sum_TotalAgorot ?? 0)/100).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2}),statusTotals:$json.statuses.filter(s=>s.sum_RecordCount>0).map(s=>({status:s.Status,count:s.sum_RecordCount,totalIls:(Number(s.sum_TotalAgorot)/100).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2})}))} }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "11bdcd7e-236f-5436-9da2-41e21b1e846d",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • חישוב דוח כספי לבעלים\nקלט periodStart ו־periodEnd בתאריכי ISO. קריאת כל עמודי החשבוניות; סכומי אגורות, ספירה וסינון תקופה לפני כל מודל. מחזיר report יחיד עם סכומים מוכנים לתצוגה. new הוא טיוטה ואינו הכנסה. paid הוא סימון במסד, לא הוכחת סליקה. אין כתיבות או משלוחים. את זהות הבעלים אוכף התהליך הקורא לפני הקריאה.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "קריאת כל החשבוניות לדוח",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת כל החשבוניות לדוח": {
+      "main": [
+        [
+          {
+            "node": "הכנת סכומים באגורות ותקופה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הכנת סכומים באגורות ותקופה": {
+      "main": [
+        [
+          {
+            "node": "סיכום סכומים וכמויות לפי מצב",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סיכום סכומים וכמויות לפי מצב": {
+      "main": [
+        [
+          {
+            "node": "ריכוז קבוצות לדוח יחיד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ריכוז קבוצות לדוח יחיד": {
+      "main": [
+        [
+          {
+            "node": "החזרת דוח מחושב ללא פרטי לקוחות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolManagerReport",
+  "active": false
+}

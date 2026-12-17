@@ -1,0 +1,445 @@
+{
+  "name": "ERP • אישור או עדכון הזמנה עם גרסה",
+  "nodes": [
+    {
+      "id": "0dead46e-30b2-502f-9e51-1315706417d4",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "context",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1513ffd5-b4b2-544f-9d27-f4ffd200e50e",
+      "name": "קריאה עדכנית של ההזמנה לפני כתיבה",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiFind0001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "table": "Orders",
+            "businessId": "={{ $json.context.meta.businessId }}"
+          },
+          "schema": [
+            {
+              "id": "table",
+              "displayName": "table",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "businessId",
+              "displayName": "businessId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "6ad43770-333c-5a38-9419-77b584757d1e",
+      "name": "בדיקת גרסה ומלאי בהתאם לסוג פעולה",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiOrderEditP"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ $('קבלת קלט מתהליך מורשה').first().json.context }}",
+            "count": "={{ $json.count }}",
+            "record": "={{ $json.record }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "count",
+              "displayName": "count",
+              "type": "number",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "record",
+              "displayName": "record",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "80aa1146-d653-5d18-8179-4ebf97fcf18d",
+      "name": "כתיבה שחזור אישור חלקי או דחייה",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "כתיבה",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.mode==='write' }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "שחזור",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.mode==='resume' }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "e73a1498-1966-5f0c-91f0-0691b5bfdf75",
+      "name": "עדכון מצב או הערה בלבד תחת נעילה",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiPersist01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "table": "Orders",
+            "create": false,
+            "recordId": "={{ $json.record.id }}",
+            "fields": "={{ $json.fields }}",
+            "leaseOwner": "={{ $('קבלת קלט מתהליך מורשה').first().json.context.meta.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "table",
+              "displayName": "table",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "create",
+              "displayName": "create",
+              "type": "boolean",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recordId",
+              "displayName": "recordId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fields",
+              "displayName": "fields",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "b9e6a740-1f7d-51db-aa2e-8261d3d7353d",
+      "name": "השלמת חשבונית אחרי אישור עסקה",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiOrderAfter"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ $('קבלת קלט מתהליך מורשה').first().json.context }}",
+            "response": "={{ $json.mode==='resume'?{ok:true,httpStatus:200,data:$json.record,replayed:true}:$json }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "response",
+              "displayName": "response",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "f841d838-f018-5d2e-8f8d-34ff78094315",
+      "name": "דחיית מזהה גרסה או מצב הזמנה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1800,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "requestId",
+              "name": "requestId",
+              "type": "string",
+              "value": "={{ String($execution.id) }}"
+            },
+            {
+              "id": "httpStatus",
+              "name": "httpStatus",
+              "type": "number",
+              "value": "={{ $json.mode==='notfound'?404:$json.mode==='conflict'?409:422 }}"
+            },
+            {
+              "id": "error",
+              "name": "error",
+              "type": "object",
+              "value": "={{ $json.error ?? {code:$json.mode==='notfound'?'NOT_FOUND':$json.mode==='conflict'?'CONFLICT':'INVALID_TRANSITION',message:'יש לרענן את ההזמנה ולבדוק את מצבה. הפעולה אינה מותרת בנתונים או בגרסה הנוכחיים.',retryable:false} }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8f89363e-39fd-5e48-87e4-d5a9b89c067d",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • אישור או עדכון הזמנה עם גרסה\nקורא מחדש תחת הנעילה. מאשר new→pending_payment רק אחרי בדיקת לקוח ומלאי; ממשיך ליצור חשבונית אוטומטית לפני סגירת היומן. ניסיון חוזר אחרי עדכון מצב שאושר לא מגדיל גרסה שוב. אין מצב paid מהדפדפן.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "קריאה עדכנית של ההזמנה לפני כתיבה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאה עדכנית של ההזמנה לפני כתיבה": {
+      "main": [
+        [
+          {
+            "node": "בדיקת גרסה ומלאי בהתאם לסוג פעולה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בדיקת גרסה ומלאי בהתאם לסוג פעולה": {
+      "main": [
+        [
+          {
+            "node": "כתיבה שחזור אישור חלקי או דחייה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "כתיבה שחזור אישור חלקי או דחייה": {
+      "main": [
+        [
+          {
+            "node": "עדכון מצב או הערה בלבד תחת נעילה",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "השלמת חשבונית אחרי אישור עסקה",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "דחיית מזהה גרסה או מצב הזמנה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "עדכון מצב או הערה בלבד תחת נעילה": {
+      "main": [
+        [
+          {
+            "node": "השלמת חשבונית אחרי אישור עסקה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolApiOrderEdit1",
+  "active": false
+}

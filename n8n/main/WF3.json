@@ -1,0 +1,145 @@
+{
+  "name": "ERP • WF3 • קליטה וסינון לידים",
+  "nodes": [
+    {
+      "id": "00a6de3b-324f-51ec-bdd6-03845fd97898",
+      "name": "ליד חדש",
+      "type": "n8n-nodes-base.airtableTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "baseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "tableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Leads"
+        },
+        "triggerField": "Created",
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "additionalFields": {
+          "fields": "Name,Email,Company,Status,LeadId,NormalizedEmail,GmailThreadId,LastContactedAt,ContactAttempts,DoNotContact,Notes,ErrorMessage,Version,Created",
+          "formula": "{Status}=\"new\""
+        }
+      }
+    },
+    {
+      "id": "e263d54b-7bbf-5fa6-8b1e-7d14d2388592",
+      "name": "השלמת לידים שנשארו בתור כל דקה",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        480
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2ad3ca7c-5b47-5671-b186-a964b3ed1cec",
+      "name": "בדיקת תקינות כפילות וחסימת פניות",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        580,
+        380
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolLeadWriter01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "purpose": "new-lead-or-backlog"
+          },
+          "schema": [
+            {
+              "id": "purpose",
+              "displayName": "purpose",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "beedef93-7e35-5cef-8242-db1ed2485d42",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        20
+      ],
+      "parameters": {
+        "content": "## WF3 • קליטה וסינון לידים\nליד חדש או סריקת השלמה כל דקה ← בדיקת אימייל, כפילות וחסימת פניות. נעילה מונעת טיפול מקביל.",
+        "width": 800,
+        "height": 200,
+        "color": 4
+      }
+    }
+  ],
+  "connections": {
+    "ליד חדש": {
+      "main": [
+        [
+          {
+            "node": "בדיקת תקינות כפילות וחסימת פניות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "השלמת לידים שנשארו בתור כל דקה": {
+      "main": [
+        [
+          {
+            "node": "בדיקת תקינות כפילות וחסימת פניות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolWF3",
+  "active": false
+}

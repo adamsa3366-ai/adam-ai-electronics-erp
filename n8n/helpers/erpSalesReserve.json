@@ -1,0 +1,283 @@
+{
+  "name": "ERP • שמירת זהות ניסיון פנייה",
+  "nodes": [
+    {
+      "id": "529fa585-d2c2-5526-89c1-74a608a5a829",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "lead",
+              "type": "object"
+            },
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ccd2d021-375a-5197-8d34-6b23f8986620",
+      "name": "חתימת הנמען לפני יצירת עבודה",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "value": "={{ String($json.lead.fields.Email).trim().toLowerCase() }}",
+        "dataPropertyName": "emailHash",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "1a8ef1f2-f061-536c-bec3-7985e11c3e59",
+      "name": "יצירה או איתור עבודה בלי איפוס",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_SALES_DELIVERY"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "jobKey",
+              "condition": "eq",
+              "keyValue": "={{ ($('קבלת קלט מתהליך מורשה').first().json.lead.fields.LeadId+'-'+(Number($('קבלת קלט מתהליך מורשה').first().json.lead.fields.ContactAttempts ?? 0)+1)) }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "jobKey": "={{ ($('קבלת קלט מתהליך מורשה').first().json.lead.fields.LeadId+'-'+(Number($('קבלת קלט מתהליך מורשה').first().json.lead.fields.ContactAttempts ?? 0)+1)) }}"
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2b472270-e853-5e15-a63e-078bb63ac235",
+      "name": "שמירת זהות ניסיון רק בעבודה חדשה",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_SALES_DELIVERY"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "jobKey",
+              "condition": "eq",
+              "keyValue": "={{ ($('קבלת קלט מתהליך מורשה').first().json.lead.fields.LeadId+'-'+(Number($('קבלת קלט מתהליך מורשה').first().json.lead.fields.ContactAttempts ?? 0)+1)) }}"
+            },
+            {
+              "keyName": "stage",
+              "condition": "isEmpty",
+              "keyValue": ""
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "leadRecordId": "={{ $('קבלת קלט מתהליך מורשה').first().json.lead.id }}",
+            "leadId": "={{ $('קבלת קלט מתהליך מורשה').first().json.lead.fields.LeadId }}",
+            "leadVersion": "={{ $('קבלת קלט מתהליך מורשה').first().json.lead.fields.Version }}",
+            "emailHash": "={{ $('חתימת הנמען לפני יצירת עבודה').first().json.emailHash }}",
+            "attempt": "={{ Number($('קבלת קלט מתהליך מורשה').first().json.lead.fields.ContactAttempts ?? 0)+1 }}",
+            "runAttempts": 0,
+            "stage": "allocated",
+            "lastError": ""
+          }
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "3c90195b-ccc4-5dda-9ebd-6dabe119ce4c",
+      "name": "קריאת עבודת הפנייה הקבועה",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_SALES_DELIVERY"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "jobKey",
+              "condition": "eq",
+              "keyValue": "={{ ($('קבלת קלט מתהליך מורשה').first().json.lead.fields.LeadId+'-'+(Number($('קבלת קלט מתהליך מורשה').first().json.lead.fields.ContactAttempts ?? 0)+1)) }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      }
+    },
+    {
+      "id": "25d68a7f-fbd4-513c-9f8d-b281555a31b4",
+      "name": "החזרת עבודה שמורה לפני ניסוח",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "lead",
+              "name": "lead",
+              "type": "object",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.lead }}"
+            },
+            {
+              "id": "job",
+              "name": "job",
+              "type": "object",
+              "value": "={{ $json }}"
+            },
+            {
+              "id": "leaseOwner",
+              "name": "leaseOwner",
+              "type": "string",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.leaseOwner }}"
+            },
+            {
+              "id": "active",
+              "name": "active",
+              "type": "boolean",
+              "value": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d77e904a-bb56-5384-acc2-4a7ab6fd6383",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • שמירת זהות ניסיון פנייה\nמחייב כותב משותף. מזהה עבודה נגזר מליד ומספר ניסיון, hash נמען נפרד. לא מאפס מזהי טיוטה או הודעה בבקשה חוזרת; אין ניסוח או משלוח בשלב זה.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "חתימת הנמען לפני יצירת עבודה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "חתימת הנמען לפני יצירת עבודה": {
+      "main": [
+        [
+          {
+            "node": "יצירה או איתור עבודה בלי איפוס",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "יצירה או איתור עבודה בלי איפוס": {
+      "main": [
+        [
+          {
+            "node": "שמירת זהות ניסיון רק בעבודה חדשה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שמירת זהות ניסיון רק בעבודה חדשה": {
+      "main": [
+        [
+          {
+            "node": "קריאת עבודת הפנייה הקבועה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת עבודת הפנייה הקבועה": {
+      "main": [
+        [
+          {
+            "node": "החזרת עבודה שמורה לפני ניסוח",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolSalesReserve",
+  "active": false
+}

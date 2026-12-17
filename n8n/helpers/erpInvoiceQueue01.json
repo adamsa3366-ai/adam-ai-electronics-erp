@@ -1,0 +1,416 @@
+{
+  "name": "ERP • אימות והעברת חשבונית לתור",
+  "nodes": [
+    {
+      "id": "b34e511e-4bcf-56da-ad70-bad37f243ed7",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "invoiceRecordId",
+              "type": "string"
+            },
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "9b61b6a0-6bac-549b-8cbf-6429022a0013",
+      "name": "קריאת נתונים עדכניים לאימות",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolInvoiceContext"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoiceRecordId": "={{ $json.invoiceRecordId }}",
+            "leaseOwner": "={{ $json.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "invoiceRecordId",
+              "displayName": "invoiceRecordId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "de9430b9-2483-5813-8d26-49dde01b8e76",
+      "name": "אימות כספי וזהות לפני תור הפקה",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolInvoiceCheck1"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoice": "={{ $json.invoice }}",
+            "customer": "={{ $json.customer }}",
+            "order": "={{ $json.order }}",
+            "leaseOwner": "={{ $json.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "invoice",
+              "displayName": "invoice",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer",
+              "displayName": "customer",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order",
+              "displayName": "order",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "202ed6d9-1cdd-5228-aa59-2f3c86b1234f",
+      "name": "שמירה לתור ביצירה או בניסיון ידני מפורש",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $('קריאת נתונים עדכניים לאימות').first().json.needsQueue }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f7d800d5-c35b-5df7-9bb3-92dccb0e6c83",
+      "name": "שמירת סכומים מאומתים והכנסה לתור",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "update",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.document.InvoiceRecordId }}",
+            "Status": "queued",
+            "ErrorMessage": "",
+            "Version": "={{ Number($json.document.Version || 1)+1 }}",
+            "Amount": "={{ $json.document.Amount }}",
+            "VatAmount": "={{ $json.document.VatAmount }}",
+            "Total": "={{ $json.document.Total }}",
+            "Currency": "={{ $json.document.Currency }}",
+            "IssueDate": "={{ $json.document.IssueDate }}",
+            "DocumentType": "={{ $json.document.DocumentType }}",
+            "VatRate": "={{ $json.document.VatRate }}",
+            "LineItemsJson": "={{ $json.document.LineItemsJson }}",
+            "CustomerNameSnapshot": "={{ $json.document.CustomerNameSnapshot }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "ErrorMessage",
+              "displayName": "ErrorMessage",
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Version",
+              "displayName": "Version",
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Amount",
+              "displayName": "Amount",
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "VatAmount",
+              "displayName": "VatAmount",
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Total",
+              "displayName": "Total",
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "Currency",
+              "displayName": "Currency",
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "IssueDate",
+              "displayName": "IssueDate",
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "DocumentType",
+              "displayName": "DocumentType",
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "VatRate",
+              "displayName": "VatRate",
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "LineItemsJson",
+              "displayName": "LineItemsJson",
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "CustomerNameSnapshot",
+              "displayName": "CustomerNameSnapshot",
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {
+          "typecast": false
+        }
+      }
+    },
+    {
+      "id": "b17cea48-6e11-560e-b45c-372a1be0db03",
+      "name": "החזרת מסמך לתהליך ההפקה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "document",
+              "name": "document",
+              "type": "object",
+              "value": "={{ $('אימות כספי וזהות לפני תור הפקה').first().json.document }}"
+            },
+            {
+              "id": "leaseOwner",
+              "name": "leaseOwner",
+              "type": "string",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.leaseOwner }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e25beaaa-fcfe-52f3-8a34-47f6fdaf7e51",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • אימות והעברת חשבונית לתור\nקורא מקורות עדכניים, מאמת ומעדכן new/validated→queued, וכן error בבקשה ידנית מפורשת. queued קיים עובר אימות ללא עדכון נוסף. נדרשת נעילת הכותב מהקורא. WF1 והמעבד האוטומטי אינם בוחרים error; API מאפשר ניסיון ידני בלי איפוס מספר או checkpoints.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "קריאת נתונים עדכניים לאימות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת נתונים עדכניים לאימות": {
+      "main": [
+        [
+          {
+            "node": "אימות כספי וזהות לפני תור הפקה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "אימות כספי וזהות לפני תור הפקה": {
+      "main": [
+        [
+          {
+            "node": "שמירה לתור ביצירה או בניסיון ידני מפורש",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שמירה לתור ביצירה או בניסיון ידני מפורש": {
+      "main": [
+        [
+          {
+            "node": "שמירת סכומים מאומתים והכנסה לתור",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "החזרת מסמך לתהליך ההפקה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שמירת סכומים מאומתים והכנסה לתור": {
+      "main": [
+        [
+          {
+            "node": "החזרת מסמך לתהליך ההפקה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolInvoiceQueue01",
+  "active": false
+}

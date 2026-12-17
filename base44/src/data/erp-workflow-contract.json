@@ -1,0 +1,68 @@
+{
+  "statuses": {
+    "Customers": [
+      "active",
+      "inactive"
+    ],
+    "Leads": [
+      "new",
+      "ready",
+      "drafted",
+      "contacted",
+      "replied",
+      "qualified",
+      "closed",
+      "duplicate",
+      "unsubscribed",
+      "error"
+    ],
+    "Orders": [
+      "new",
+      "pending_payment",
+      "paid",
+      "processing",
+      "ready_for_pickup",
+      "shipped",
+      "delivered",
+      "cancelled",
+      "returned"
+    ],
+    "Invoices": [
+      "new",
+      "validated",
+      "queued",
+      "generating",
+      "issued",
+      "paid",
+      "void",
+      "error"
+    ],
+    "Products": [],
+    "Tasks": [
+      "open",
+      "in_progress",
+      "done",
+      "cancelled"
+    ],
+    "Shipments": [
+      "label_created",
+      "in_transit",
+      "delivered",
+      "cancelled"
+    ]
+  },
+  "documentTypes": [
+    "invoice",
+    "tax_invoice",
+    "receipt"
+  ],
+  "transitions": {
+    "Orders": {
+      "fromStatus": "new",
+      "toStatus": "pending_payment"
+    },
+    "Tasks": {
+      "toStatus": "done"
+    }
+  }
+}

@@ -1,0 +1,216 @@
+{
+  "name": "ERP • תפיסת נעילת כתיבה",
+  "nodes": [
+    {
+      "id": "94a7638f-44f2-5f0e-9cca-9eeac07b9e61",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "purpose",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7d63a543-18b8-5015-9a73-dd986529a4aa",
+      "name": "קריאת בקרת הכתיבה",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_OPERATIONS_LOCKS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "lockKey",
+              "condition": "eq",
+              "keyValue": "erp-single-writer"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      }
+    },
+    {
+      "id": "0734a7ad-2645-5200-90bb-0f764604c70d",
+      "name": "תפיסת הרשאת כתיבה לחמש דקות",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_OPERATIONS_LOCKS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            },
+            {
+              "keyName": "revision",
+              "condition": "eq",
+              "keyValue": "={{ $json.revision }}"
+            },
+            {
+              "keyName": "leaseUntil",
+              "condition": "lte",
+              "keyValue": "={{ $now.toUTC().toISO() }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "revision": "={{ $json.revision + 1 }}",
+            "leaseOwner": "={{ String($execution.id) }}",
+            "leaseUntil": "={{ $now.plus({minutes:5}).toUTC().toISO() }}"
+          }
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "5ce72274-b8c9-590b-930b-fc3859a697b1",
+      "name": "החזרת מצב נעילה מפורש",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "acquired",
+              "name": "acquired",
+              "type": "boolean",
+              "value": "={{ Boolean($json.id) && String($json.leaseOwner) === String($execution.id) }}"
+            },
+            {
+              "id": "leaseOwner",
+              "name": "leaseOwner",
+              "type": "string",
+              "value": "={{ String($execution.id) }}"
+            },
+            {
+              "id": "revision",
+              "name": "revision",
+              "type": "number",
+              "value": "={{ $json.revision ?? -1 }}"
+            },
+            {
+              "id": "lastNumber",
+              "name": "lastNumber",
+              "type": "number",
+              "value": "={{ $json.lastNumber ?? 0 }}"
+            },
+            {
+              "id": "inFlightInvoiceRecordId",
+              "name": "inFlightInvoiceRecordId",
+              "type": "string",
+              "value": "={{ $json.inFlightInvoiceRecordId ?? '' }}"
+            },
+            {
+              "id": "inFlightNumber",
+              "name": "inFlightNumber",
+              "type": "number",
+              "value": "={{ $json.inFlightNumber ?? 0 }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "dd58faa1-8352-5358-aa24-7a8a23d5d64c",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • תפיסת נעילת כתיבה\nקלט purpose כמחרוזת. מחזיר acquired מפורש ו־leaseOwner של הרצת העזר. רק acquired=true מתיר כתיבה. עדכון מותנה בגרסה ובתוקף; אין איפוס מונה ואין כתיבת Airtable. TTL חמש דקות; התהליך הקורא חייב להסתיים לפניו ולשחרר לפי אותו owner.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "קריאת בקרת הכתיבה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת בקרת הכתיבה": {
+      "main": [
+        [
+          {
+            "node": "תפיסת הרשאת כתיבה לחמש דקות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "תפיסת הרשאת כתיבה לחמש דקות": {
+      "main": [
+        [
+          {
+            "node": "החזרת מצב נעילה מפורש",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolAcquire000001",
+  "active": false
+}

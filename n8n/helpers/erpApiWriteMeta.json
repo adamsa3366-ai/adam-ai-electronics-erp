@@ -1,0 +1,263 @@
+{
+  "name": "ERP • חתימות בקשה ומזהה עסקי קבוע",
+  "nodes": [
+    {
+      "id": "7bec5763-98b6-5c37-8821-8dd027499ce7",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "request",
+              "type": "object"
+            },
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "877cf6dd-953e-5639-978c-64878865b25b",
+      "name": "הכנת זהות בקשה ותוכן בסדר שדות קבוע",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "request",
+              "name": "request",
+              "type": "object",
+              "value": "={{ $json.request }}"
+            },
+            {
+              "id": "leaseOwner",
+              "name": "leaseOwner",
+              "type": "string",
+              "value": "={{ $json.leaseOwner }}"
+            },
+            {
+              "id": "keyMaterial",
+              "name": "keyMaterial",
+              "type": "string",
+              "value": "={{ JSON.stringify([$json.request.actorId,$json.request.action,$json.request.table,$json.request.idempotencyKey ?? [$json.request.id,$json.request.expectedVersion,$json.request.nextStatus ?? '']]) }}"
+            },
+            {
+              "id": "payloadMaterial",
+              "name": "payloadMaterial",
+              "type": "string",
+              "value": "={{ JSON.stringify({action:$json.request.action,table:$json.request.table,id:$json.request.id,expectedVersion:$json.request.expectedVersion,nextStatus:$json.request.nextStatus,payload:$json.request.payload}) }}"
+            },
+            {
+              "id": "businessMaterial",
+              "name": "businessMaterial",
+              "type": "string",
+              "value": "={{ JSON.stringify($json.request.table==='Invoices' && $json.request.action==='create'?[$json.request.actorId,'invoice-for-order',$json.request.payload.OrderId,$json.request.payload.DocumentType]:[$json.request.actorId,$json.request.table,$json.request.idempotencyKey ?? $json.request.id]) }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a9d6c7f7-b860-566c-bc14-85a61d8893c0",
+      "name": "חתימת מפתח בקשה",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "action": "hash",
+        "binaryData": false,
+        "type": "SHA256",
+        "value": "={{ $json.keyMaterial }}",
+        "dataPropertyName": "requestKey",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "454bbde5-41cf-50a0-8b35-50f4b9d556e0",
+      "name": "חתימת תוכן הבקשה",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "action": "hash",
+        "binaryData": false,
+        "type": "SHA256",
+        "value": "={{ $json.payloadMaterial }}",
+        "dataPropertyName": "requestHash",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "f048890a-76f1-520b-b20d-550bd1bc89e3",
+      "name": "מזהה עסקי יציב בלי מספור מסמכים",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "action": "hash",
+        "binaryData": false,
+        "type": "SHA256",
+        "value": "={{ $json.businessMaterial }}",
+        "dataPropertyName": "businessHash",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "b41888d2-a536-5632-a1f5-777f2a224431",
+      "name": "החזרת מטא נתונים לכתיבה עמידה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "request",
+              "name": "request",
+              "type": "object",
+              "value": "={{ $json.request }}"
+            },
+            {
+              "id": "leaseOwner",
+              "name": "leaseOwner",
+              "type": "string",
+              "value": "={{ $json.leaseOwner }}"
+            },
+            {
+              "id": "requestKey",
+              "name": "requestKey",
+              "type": "string",
+              "value": "={{ $json.requestKey }}"
+            },
+            {
+              "id": "requestHash",
+              "name": "requestHash",
+              "type": "string",
+              "value": "={{ $json.requestHash }}"
+            },
+            {
+              "id": "businessId",
+              "name": "businessId",
+              "type": "string",
+              "value": "={{ $json.request.action==='create'?{\"Customers\":\"CUST-\",\"Leads\":\"LEAD-\",\"Tasks\":\"TASK-\",\"Orders\":\"ORDER-\",\"Invoices\":\"INV-\"}[$json.request.table]+$json.businessHash.slice(0,24):$json.request.id }}"
+            },
+            {
+              "id": "table",
+              "name": "table",
+              "type": "string",
+              "value": "={{ $json.request.table }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7a2e8215-9503-5805-aeea-b088ba87e9bd",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • חתימות בקשה ומזהה עסקי קבוע\nקלט אחרי אימות הטופס, תחת נעילה. SHA256 במודול Crypto, ללא מודל. אותו idempotencyKey לאותה פעולה/טבלה מקבל זהות קבועה; hash נפרד מזהה שינוי תוכן. מזהה חשבונית נגזר מהזמנה וסוג, ללא תלות במפתח חדש; InvoiceNumber אינו מוקצה כאן. אין פרטי טופס בטבלה התפעולית.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "הכנת זהות בקשה ותוכן בסדר שדות קבוע",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הכנת זהות בקשה ותוכן בסדר שדות קבוע": {
+      "main": [
+        [
+          {
+            "node": "חתימת מפתח בקשה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "חתימת מפתח בקשה": {
+      "main": [
+        [
+          {
+            "node": "חתימת תוכן הבקשה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "חתימת תוכן הבקשה": {
+      "main": [
+        [
+          {
+            "node": "מזהה עסקי יציב בלי מספור מסמכים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "מזהה עסקי יציב בלי מספור מסמכים": {
+      "main": [
+        [
+          {
+            "node": "החזרת מטא נתונים לכתיבה עמידה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolApiWriteMeta",
+  "active": false
+}

@@ -1,0 +1,245 @@
+{
+  "name": "ERP • WF9 • AI Agent • מנהל העסק",
+  "nodes": [
+    {
+      "id": "a05354d0-c19f-5123-9ff5-c6ff9928dfa1",
+      "name": "הודעה לבוט הבעלים",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        200,
+        300
+      ],
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {
+          "download": false
+        }
+      }
+    },
+    {
+      "id": "4eb2bfcd-5eb1-57ee-be65-3ce767b89dbd",
+      "name": "אימות בעלים לפני קריאת נתונים",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        460,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ String($json.message?.from?.id ?? '') === 'REPLACE_OWNER_CHAT_ID' && String($json.message?.chat?.id ?? '') === 'REPLACE_OWNER_CHAT_ID' && $json.message?.chat?.type === 'private' && $json.message?.from?.is_bot !== true && typeof $json.message?.text === 'string' && $json.message.text.trim().length > 0 && $json.message.text.length <= 4000 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      },
+      "notes": "גישה למזהה בעלים מאומת בלבד ובשיחה פרטית תואמת. יש לבדוק ניתוב מורשה ובלתי מורשה לפני הפעלה.",
+      "notesInFlow": true
+    },
+    {
+      "id": "545bc1f1-bc3f-5538-989d-8551a63e5f80",
+      "name": "חישוב דוח מאומת לפני המודל",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolManagerReport"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "periodStart": "={{ $now.startOf('month').toISODate() }}",
+            "periodEnd": "={{ $now.toISODate() }}"
+          },
+          "schema": [
+            {
+              "id": "periodStart",
+              "displayName": "periodStart",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "periodEnd",
+              "displayName": "periodEnd",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "d052b697-a555-5465-b901-db8799d713df",
+      "name": "AI Agent • מנהל העסק",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ 'שאלת הבעלים: ' + $('הודעה לבוט הבעלים').first().json.message.text.slice(0,4000) + '\\nדוח מחושב: ' + JSON.stringify($json.report) }}",
+        "options": {
+          "systemMessage": "אתה עוזר הבעלים של Adam AI Electronics. ענה בקצרה בעברית ובטקסט פשוט ללא Markdown. השתמש רק בסכומים המוכנים לתצוגה בדוח; אל תחשב דבר. periodPaidIls הוא סכום חשבוניות שמסומנות paid ונוצרו בטווח התאריכים שצוין, ולא התאמה לבנק. openIssuedIls הוא חיוב שהופק ולא סומן כשולם. new הוא טיוטה ואינו הכנסה. כאשר סכום מחושב הוא אפס אמור אפס, ואל תטען שחסרים נתונים רק משום שאין קבוצה של paid. פרט תקופה כשנשאלת שאלה על הכנסות. אם נתבקשה תקופה שאינה בטווח הדוח אמור שאין לך דוח לתקופה הזו. אם invalidInvoiceCount גדול מאפס הזהר שהסיכום חלקי. אין לך כלי כתיבה או שליחה.",
+          "maxIterations": 1
+        }
+      }
+    },
+    {
+      "id": "9f02ff64-b639-58ea-960a-b2ec7d213ffb",
+      "name": "מודל ניסוח דוח מחושב",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1060,
+        560
+      ],
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5.4-mini"
+        },
+        "responsesApiEnabled": true,
+        "options": {
+          "maxTokens": 600,
+          "timeout": 30000,
+          "maxRetries": 1,
+          "reasoningEffort": "low"
+        }
+      }
+    },
+    {
+      "id": "918d34d4-9ae4-5997-b26b-79cfc075b589",
+      "name": "שליחת הדוח לבעלים",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1360,
+        300
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ String($(\"הודעה לבוט הבעלים\").item.json.message.chat.id) }}",
+        "text": "={{ String($json.output ?? 'לא ניתן להשלים מענה כעת.').slice(0,3900).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;') }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      }
+    },
+    {
+      "id": "eb6b970e-3a00-52ee-9d60-f1aeb0e69966",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        20
+      ],
+      "parameters": {
+        "content": "## WF9 • AI Agent • מנהל העסק\nהודעה פרטית של הבעלים בלבד ← סיכום חשבוניות ← AI Agent לניסוח בעברית ← Telegram. החישוב נעשה לפני המודל.",
+        "width": 800,
+        "height": 200,
+        "color": 5
+      }
+    }
+  ],
+  "connections": {
+    "הודעה לבוט הבעלים": {
+      "main": [
+        [
+          {
+            "node": "אימות בעלים לפני קריאת נתונים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "אימות בעלים לפני קריאת נתונים": {
+      "main": [
+        [
+          {
+            "node": "חישוב דוח מאומת לפני המודל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "חישוב דוח מאומת לפני המודל": {
+      "main": [
+        [
+          {
+            "node": "AI Agent • מנהל העסק",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent • מנהל העסק": {
+      "main": [
+        [
+          {
+            "node": "שליחת הדוח לבעלים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "מודל ניסוח דוח מחושב": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent • מנהל העסק",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolWF9",
+  "active": false
+}

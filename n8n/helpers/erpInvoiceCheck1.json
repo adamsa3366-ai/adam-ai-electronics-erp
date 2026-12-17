@@ -1,0 +1,318 @@
+{
+  "name": "ERP • אימות מסמך ועסקה לפני הפקה",
+  "nodes": [
+    {
+      "id": "22ba20e8-72c4-595b-9f29-e976978de477",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "invoice",
+              "type": "object"
+            },
+            {
+              "name": "customer",
+              "type": "object"
+            },
+            {
+              "name": "order",
+              "type": "object"
+            },
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4ba6ab79-c0ff-52c2-844c-abfe61693e27",
+      "name": "קריאת תמונת העסקה והלקוח",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "doc",
+              "name": "doc",
+              "type": "object",
+              "value": "={{ {...$json.invoice.fields,InvoiceRecordId:$json.invoice.id,CustomerEmail:String($json.customer.fields?.Email ?? '').trim(),CustomerNameSnapshot:$json.invoice.fields.CustomerNameSnapshot || $json.customer.fields?.Name || ''} }}"
+            },
+            {
+              "id": "customer",
+              "name": "customer",
+              "type": "object",
+              "value": "={{ $json.customer.fields ?? {} }}"
+            },
+            {
+              "id": "order",
+              "name": "order",
+              "type": "object",
+              "value": "={{ $json.order.fields ?? {} }}"
+            },
+            {
+              "id": "leaseOwner",
+              "name": "leaseOwner",
+              "type": "string",
+              "value": "={{ $json.leaseOwner }}"
+            },
+            {
+              "id": "lines",
+              "name": "lines",
+              "type": "array",
+              "value": "={{ Array.isArray(String($json.invoice.fields.LineItemsJson ?? 'null').parseJson())?String($json.invoice.fields.LineItemsJson).parseJson():[] }}"
+            }
+          ]
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "af03879e-2da9-5aef-8614-62185f36511d",
+      "name": "חישוב ברוטו באגורות ושיעור מס",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "GrossAgorot",
+              "name": "GrossAgorot",
+              "type": "number",
+              "value": "={{ $json.lines.reduce((sum,line)=>sum+Number(line.UnitPriceAgorot)*Number(line.Quantity),0) }}"
+            },
+            {
+              "id": "VatPercent",
+              "name": "VatPercent",
+              "type": "number",
+              "value": "={{ $json.doc.IssueDate < '2025-01-01' ? 17 : 18 }}"
+            },
+            {
+              "id": "validLines",
+              "name": "validLines",
+              "type": "boolean",
+              "value": "={{ Array.isArray($json.lines) && $json.lines.length>0 && $json.lines.length<=100 && $json.lines.every(line=>typeof line.Name==='string' && line.Name.length>0 && line.Name.length<=500 && Number.isSafeInteger(line.UnitPriceAgorot) && line.UnitPriceAgorot>=0 && Number.isSafeInteger(line.Quantity) && line.Quantity>=1 && line.Quantity<=10000 && line.PriceIncludesVat!==false) }}"
+            }
+          ]
+        },
+        "includeOtherFields": true
+      }
+    },
+    {
+      "id": "fccf3af4-811b-5d16-ad46-9d025e47668c",
+      "name": "חילוץ נטו ומעמ ללא תוספת לברוטו",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "NetAgorot",
+              "name": "NetAgorot",
+              "type": "number",
+              "value": "={{ Math.floor(($json.GrossAgorot*100+Math.floor((100+$json.VatPercent)/2))/(100+$json.VatPercent)) }}"
+            },
+            {
+              "id": "VatAgorot",
+              "name": "VatAgorot",
+              "type": "number",
+              "value": "={{ $json.GrossAgorot - Math.floor(($json.GrossAgorot*100+Math.floor((100+$json.VatPercent)/2))/(100+$json.VatPercent)) }}"
+            }
+          ]
+        },
+        "includeOtherFields": true
+      }
+    },
+    {
+      "id": "8c3d5984-aff8-55b5-8265-73076aac4cb2",
+      "name": "אישור עקביות מסמך עסקה ונמען",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.validLines && /^\\d{4}-\\d{2}-\\d{2}$/.test($json.doc.IssueDate ?? '') && DateTime.fromISO($json.doc.IssueDate).isValid && DateTime.fromISO($json.doc.IssueDate).toISODate()===$json.doc.IssueDate && Number.isSafeInteger($json.GrossAgorot) && $json.GrossAgorot>0 && $json.GrossAgorot<=1e11 && ['invoice','tax_invoice','receipt'].includes($json.doc.DocumentType) && $json.doc.Currency==='ILS' && /^rec[A-Za-z0-9]{14,}$/.test($json.doc.InvoiceRecordId ?? '') && typeof $json.doc.InvoiceId==='string' && $json.doc.InvoiceId.length>0 && $json.doc.InvoiceId.length<=100 && $json.doc.Status==='queued' && $json.doc.CustomerId===$json.customer.CustomerId && $json.customer.Status==='active' && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test($json.doc.CustomerEmail) && !$json.doc.CustomerEmail.toLowerCase().endsWith('.invalid') && (false || $json.doc.CustomerEmail.toLowerCase()===\"owner@example.invalid\") && Number.isFinite($json.doc.Amount) && Math.round($json.doc.Amount*100)===$json.NetAgorot && Number.isFinite($json.doc.VatAmount) && Math.round($json.doc.VatAmount*100)===$json.VatAgorot && Number.isFinite($json.doc.Total) && Math.round($json.doc.Total*100)===$json.GrossAgorot && (!$json.doc.OrderId || ($json.doc.OrderId===$json.order.OrderId && $json.doc.CustomerId===$json.order.CustomerId && Math.round(Number($json.order.Total)*100)===$json.GrossAgorot && JSON.stringify(JSON.parse($json.doc.LineItemsJson))===JSON.stringify(JSON.parse($json.order.LineItemsJson)) && ['pending_payment','paid','processing','ready_for_pickup','shipped','delivered'].includes($json.order.Status))) && ($json.doc.DocumentType!=='receipt' || ($json.doc.OrderId && $json.order.Status==='paid')) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "bab2e5c9-85f3-5737-8b8f-2028c8781f4b",
+      "name": "החזרת מסמך מאומת להפקה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "document",
+              "name": "document",
+              "type": "object",
+              "value": "={{ {InvoiceRecordId:$json.doc.InvoiceRecordId,InvoiceId:$json.doc.InvoiceId,InvoiceNumber:$json.doc.InvoiceNumber ?? '',CustomerId:$json.doc.CustomerId,CustomerNameSnapshot:$json.doc.CustomerNameSnapshot,CustomerEmail:$json.doc.CustomerEmail,OrderId:$json.doc.OrderId ?? '',IssueDate:$json.doc.IssueDate,DocumentType:$json.doc.DocumentType,LineItemsJson:JSON.stringify($json.lines),Amount:$json.NetAgorot/100,VatAmount:$json.VatAgorot/100,Total:$json.GrossAgorot/100,VatRate:$json.VatPercent/100,Version:$json.doc.Version,DocumentState:'מסמך הדגמה לימודי; אינו מסמך מס מוסמך או הוכחת סליקה.'} }}"
+            },
+            {
+              "id": "leaseOwner",
+              "name": "leaseOwner",
+              "type": "string",
+              "value": "={{ $json.leaseOwner }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d56bb64e-be5b-5c6e-8b5e-18a4941377dd",
+      "name": "עצירה לפני מספור או משלוח",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        300
+      ],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "INVALID_INVOICE_OR_RECIPIENT: נדרשים תאריך, סכומים, עסקה וכתובת נמען מאומתים; קבלה מחייבת הזמנה שמסומנת paid."
+      }
+    },
+    {
+      "id": "f8869c87-9b45-58a2-b15e-48434b7e377b",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • אימות מסמך ועסקה לפני הפקה\nקלט invoice/customer/order כרשומות Airtable ו־leaseOwner. אין קריאות חוץ או כתיבה. חילוץ מס מברוטו באגורות, 17% לפני 2025 ו־18% לאחריו. השוואה לסכומים ולתמונת השורות בהזמנה; כתובת דמו invalid נחסמת, ובמצב הבדיקה מותר רק המייל שאושר ב־test-delivery.json. סוג קבלה מחייב הזמנה המסומנת paid; אין כאן סליקה או אישור מס. מחזיר document מאומת או שגיאה, ללא הקצאת מספר וללא משלוח.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "קריאת תמונת העסקה והלקוח",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת תמונת העסקה והלקוח": {
+      "main": [
+        [
+          {
+            "node": "חישוב ברוטו באגורות ושיעור מס",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "עצירה לפני מספור או משלוח",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "חישוב ברוטו באגורות ושיעור מס": {
+      "main": [
+        [
+          {
+            "node": "חילוץ נטו ומעמ ללא תוספת לברוטו",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "חילוץ נטו ומעמ ללא תוספת לברוטו": {
+      "main": [
+        [
+          {
+            "node": "אישור עקביות מסמך עסקה ונמען",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "אישור עקביות מסמך עסקה ונמען": {
+      "main": [
+        [
+          {
+            "node": "החזרת מסמך מאומת להפקה",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "עצירה לפני מספור או משלוח",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolInvoiceCheck1",
+  "active": false
+}

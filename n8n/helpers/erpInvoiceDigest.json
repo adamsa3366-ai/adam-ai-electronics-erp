@@ -1,0 +1,172 @@
+{
+  "name": "ERP • אימות תוכן מול קובץ שנשמר",
+  "nodes": [
+    {
+      "id": "dbef01a9-7d17-506b-b886-852e6438c62f",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "document",
+              "type": "object"
+            },
+            {
+              "name": "file",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7d49f27b-0a93-54f7-8ba9-85aecf6d4fb3",
+      "name": "יצירת תוכן זהה לבדיקת העברה",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolInvoiceHtml01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "document": "={{ $json.document }}"
+          },
+          "schema": [
+            {
+              "id": "document",
+              "displayName": "document",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "856ef0f4-21ff-5bb3-abd6-377620b3801a",
+      "name": "חישוב בדיקת תוכן הקובץ",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "action": "hash",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "type": "MD5",
+        "dataPropertyName": "fileMd5",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "b69f2933-995b-53b1-984f-2d87c8a026e6",
+      "name": "החזרת בדיקת תוכן ללא קובץ בינארי",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "verified",
+              "name": "verified",
+              "type": "boolean",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.file.mimeType==='text/html' && $('קבלת קלט מתהליך מורשה').first().json.file.md5Checksum===$json.fileMd5 }}"
+            },
+            {
+              "id": "fileId",
+              "name": "fileId",
+              "type": "string",
+              "value": "={{ $('קבלת קלט מתהליך מורשה').first().json.file.id }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b0a3ba9a-0698-5764-a1e3-cdb9da636b30",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • אימות תוכן מול קובץ שנשמר\nמייצר שוב את אותו HTML הדטרמיניסטי ומשווה MD5 למטא־נתוני Drive. צומת Crypto צורך את הקובץ ולכן מופעל אחרי השמירה, בתהליך בדיקה נפרד. אין ספק, שינוי נתונים או טוקנים.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "יצירת תוכן זהה לבדיקת העברה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "יצירת תוכן זהה לבדיקת העברה": {
+      "main": [
+        [
+          {
+            "node": "חישוב בדיקת תוכן הקובץ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "חישוב בדיקת תוכן הקובץ": {
+      "main": [
+        [
+          {
+            "node": "החזרת בדיקת תוכן ללא קובץ בינארי",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolInvoiceDigest",
+  "active": false
+}

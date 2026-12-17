@@ -1,0 +1,276 @@
+{
+  "name": "ERP • שמירת כשל ופינוי שיוך סופי",
+  "nodes": [
+    {
+      "id": "c92959d8-d062-569e-9617-26f34d882883",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "invoiceRecordId",
+              "type": "string"
+            },
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            },
+            {
+              "name": "stage",
+              "type": "string"
+            },
+            {
+              "name": "retryable",
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "3eb204d2-cab6-58ad-9e55-05bf98f64d89",
+      "name": "רישום מצב השגיאה בלי מחיקת אישורי משלוח",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolInvoiceError1"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoiceRecordId": "={{ $json.invoiceRecordId }}",
+            "stage": "={{ $json.stage }}",
+            "retryable": "={{ $json.retryable }}"
+          },
+          "schema": [
+            {
+              "id": "invoiceRecordId",
+              "displayName": "invoiceRecordId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "retryable",
+              "displayName": "retryable",
+              "type": "boolean",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "793893fc-c4a2-5ad0-bffa-7b6606f2bce7",
+      "name": "אין ניסיון אוטומטי נוסף לאותה עבודה",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.error?.retryable!==true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "eaed4228-b36e-59e4-a5c3-28cbaae53f98",
+      "name": "פינוי שיוך תקוע תוך שמירת המספר והעבודה",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_OPERATIONS_LOCKS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "lockKey",
+              "condition": "eq",
+              "keyValue": "erp-single-writer"
+            },
+            {
+              "keyName": "leaseOwner",
+              "condition": "eq",
+              "keyValue": "={{ $('קבלת קלט מתהליך מורשה').first().json.leaseOwner }}"
+            },
+            {
+              "keyName": "inFlightInvoiceRecordId",
+              "condition": "eq",
+              "keyValue": "={{ $('קבלת קלט מתהליך מורשה').first().json.invoiceRecordId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "inFlightInvoiceRecordId": "",
+            "inFlightNumber": 0
+          }
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "9daced65-4d8d-51ac-b93e-9b61b5b1e55d",
+      "name": "החזרת כשל מפורש בלי חסימת יתר התור",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "error",
+              "name": "error",
+              "type": "object",
+              "value": "={{ $('רישום מצב השגיאה בלי מחיקת אישורי משלוח').first().json.error }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7773b9b1-6995-589d-8a56-d386995db3df",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • שמירת כשל ופינוי שיוך סופי\nניסיון משלוח חוזר מוגבל ל־3 לפי העבודה. כשאין retry אוטומטי מפנים רק inFlight של אותו doc/owner; המספר, lastNumber, hash ואישורי הקובץ/מייל אינם נמחקים. כך מסמך error אינו חוסם מסמכים חדשים או נשלח שוב בלולאה. ניסיון ידני יכול לשחזר את אותה עבודה לאחר תיקון.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "רישום מצב השגיאה בלי מחיקת אישורי משלוח",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "רישום מצב השגיאה בלי מחיקת אישורי משלוח": {
+      "main": [
+        [
+          {
+            "node": "אין ניסיון אוטומטי נוסף לאותה עבודה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "אין ניסיון אוטומטי נוסף לאותה עבודה": {
+      "main": [
+        [
+          {
+            "node": "פינוי שיוך תקוע תוך שמירת המספר והעבודה",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "החזרת כשל מפורש בלי חסימת יתר התור",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "פינוי שיוך תקוע תוך שמירת המספר והעבודה": {
+      "main": [
+        [
+          {
+            "node": "החזרת כשל מפורש בלי חסימת יתר התור",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolInvoiceFault1",
+  "active": false
+}

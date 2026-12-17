@@ -1,0 +1,119 @@
+{
+  "status": "passed",
+  "transport": "Loopback over the existing SSH tunnel; not public HTTPS",
+  "tests": [
+    {
+      "name": "Products page 1",
+      "passed": true,
+      "httpStatus": 200,
+      "errorCode": null
+    },
+    {
+      "name": "Products page 2",
+      "passed": true,
+      "httpStatus": 200,
+      "errorCode": null
+    },
+    {
+      "name": "missing header rejected before business access",
+      "passed": true,
+      "httpStatus": 403,
+      "errorCode": null
+    },
+    {
+      "name": "wrong header rejected before business access",
+      "passed": true,
+      "httpStatus": 403,
+      "errorCode": null
+    },
+    {
+      "name": "foreign actor rejected",
+      "passed": true,
+      "httpStatus": 403,
+      "errorCode": "FORBIDDEN"
+    },
+    {
+      "name": "cursor cannot cross tables",
+      "passed": true,
+      "httpStatus": 400,
+      "errorCode": "BAD_CURSOR"
+    },
+    {
+      "name": "cursor cannot cross filters",
+      "passed": true,
+      "httpStatus": 400,
+      "errorCode": "BAD_CURSOR"
+    },
+    {
+      "name": "unknown table rejected",
+      "passed": true,
+      "httpStatus": 400,
+      "errorCode": "VALIDATION_ERROR"
+    },
+    {
+      "name": "formula injection input rejected",
+      "passed": true,
+      "httpStatus": 400,
+      "errorCode": "VALIDATION_ERROR"
+    },
+    {
+      "name": "page above limit rejected",
+      "passed": true,
+      "httpStatus": 400,
+      "errorCode": "VALIDATION_ERROR"
+    },
+    {
+      "name": "wrong table id is not found",
+      "passed": true,
+      "httpStatus": 404,
+      "errorCode": "NOT_FOUND"
+    },
+    {
+      "name": "last active catalog item is retrievable",
+      "passed": true,
+      "httpStatus": 200,
+      "errorCode": null
+    },
+    {
+      "name": "Invoices page 1",
+      "passed": true,
+      "httpStatus": 200,
+      "errorCode": null
+    },
+    {
+      "name": "dashboard uses real business totals",
+      "passed": true,
+      "httpStatus": 200,
+      "errorCode": null
+    },
+    {
+      "name": "malformed JSON rejected by n8n before workflow",
+      "passed": true,
+      "httpStatus": 422,
+      "errorCode": null
+    },
+    {
+      "name": "forged managed field rejected without business write",
+      "passed": true,
+      "httpStatus": 422,
+      "errorCode": "VALIDATION_ERROR"
+    },
+    {
+      "name": "malformed JSON inside cursor rejected",
+      "passed": true,
+      "httpStatus": 400,
+      "errorCode": "BAD_CURSOR"
+    }
+  ],
+  "businessWrites": 0,
+  "modelCalls": 0,
+  "expectedOpenAgorot": 507700,
+  "expectedPaidAgorot": 0,
+  "rootReadChatPublished": true,
+  "writesEnabled": true,
+  "expectedDemoAgorot": 273400,
+  "activeProducts": 127,
+  "limitations": [
+    "Private webhook only. Browser, valid writes and delivery are separate tests."
+  ]
+}

@@ -1,0 +1,232 @@
+{
+  "name": "ERP • עימוד מועמדי משלוח לאסמכתה",
+  "nodes": [
+    {
+      "id": "52421755-3cbe-5e6e-977f-e76ccf805d49",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "recipient",
+              "type": "string"
+            },
+            {
+              "name": "subject",
+              "type": "string"
+            },
+            {
+              "name": "marker",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "3d13c7b6-dde0-5d5f-863b-0344e041105b",
+      "name": "קריאת כל מועמדי האסמכתה בנשלחו",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "options": {
+          "timeout": 20000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "pageToken",
+                    "value": "={{ $response.body.nextPageToken ?? undefined }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.nextPageToken }}",
+              "limitPagesFetched": true,
+              "maxRequests": 5,
+              "requestInterval": 250
+            }
+          }
+        },
+        "sendQuery": true,
+        "specifyQuery": "json",
+        "jsonQuery": "={{ JSON.stringify({q:'in:sent to:'+$json.recipient+' subject:\"'+$json.marker+'\"',maxResults:100}) }}"
+      }
+    },
+    {
+      "id": "2424c99a-3201-527c-a150-4e44ce403a97",
+      "name": "איסוף רשומות ללא גוף שגיאת ספק",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "records",
+        "options": {}
+      }
+    },
+    {
+      "id": "ad1a4b11-116f-50eb-8c4e-6908a155a23e",
+      "name": "כל מועמדי האסמכתה נכללו בסריקה",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ !$json.records.at(-1)?.nextPageToken && $json.records.flatMap(p=>p.messages ?? []).length<=500 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "946535f3-a324-5323-88b5-5fef9c72bc5c",
+      "name": "מועמדים או פריט ריק מפורש",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "candidates",
+              "name": "candidates",
+              "type": "array",
+              "value": "={{ $json.records.flatMap(p=>p.messages ?? []).length?$json.records.flatMap(p=>p.messages ?? []).map(m=>({id:m.id})):[{id:''}] }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2fa68b48-c78a-58cb-b4c5-f118bf6986e9",
+      "name": "אין אישור משלוח מסריקה חלקית",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "SENT_LOOKUP_LIMIT: מעל 500 מועמדים לאותה אסמכתה; נדרשת בדיקה ללא משלוח חלופי."
+      }
+    },
+    {
+      "id": "e2e0ceaf-949a-5b88-a5c5-fa4d21a3bbba",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • עימוד מועמדי משלוח לאסמכתה\nGET בלבד, credential קיים, עד 500 מועמדים עם חריגה גלויה. תשובות עשויות לשאת אותה אסמכתה ולכן אין לבחור תוצאה ראשונה או לדרוש מראש תוצאה יחידה.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "קריאת כל מועמדי האסמכתה בנשלחו",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת כל מועמדי האסמכתה בנשלחו": {
+      "main": [
+        [
+          {
+            "node": "איסוף רשומות ללא גוף שגיאת ספק",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "איסוף רשומות ללא גוף שגיאת ספק": {
+      "main": [
+        [
+          {
+            "node": "כל מועמדי האסמכתה נכללו בסריקה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "כל מועמדי האסמכתה נכללו בסריקה": {
+      "main": [
+        [
+          {
+            "node": "מועמדים או פריט ריק מפורש",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "אין אישור משלוח מסריקה חלקית",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolSentList0001",
+  "active": false
+}

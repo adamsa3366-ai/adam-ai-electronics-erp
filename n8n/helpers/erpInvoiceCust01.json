@@ -1,0 +1,151 @@
+{
+  "name": "ERP • איתור לקוח למסמך",
+  "nodes": [
+    {
+      "id": "aaec1f26-e5ef-5ef4-89f9-b9febedd5313",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "businessId",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8acc3f3d-23f5-5246-b21f-042441aa254a",
+      "name": "איתור רשומה לפי מזהה עסקי",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Customers"
+        },
+        "filterByFormula": "={{ '{CustomerId}='+JSON.stringify($json.businessId) }}",
+        "returnAll": false,
+        "limit": 2,
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "30c5abe5-455f-53aa-9844-b60c1fa4024b",
+      "name": "בדיקת מספר התאמות למזהה",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "matches",
+        "options": {}
+      }
+    },
+    {
+      "id": "d7ee6a37-8599-5f78-a8db-b41f2157e509",
+      "name": "החזרת רשומה יחידה בלבד",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "record",
+              "name": "record",
+              "type": "object",
+              "value": "={{ $json.matches.filter(r=>r.id).length===1 ? $json.matches.find(r=>r.id) : {} }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "db3e1304-1fa0-5fda-a188-f7dd4744769b",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • איתור לקוח למסמך\nמפתח עסקי כמחרוזת, ללא נוסחה מהלקוח. אפס התאמות או מזהה כפול מחזירים record ריק, שנחסם במאמת המסמך. אין כתיבה.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "איתור רשומה לפי מזהה עסקי",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "איתור רשומה לפי מזהה עסקי": {
+      "main": [
+        [
+          {
+            "node": "בדיקת מספר התאמות למזהה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בדיקת מספר התאמות למזהה": {
+      "main": [
+        [
+          {
+            "node": "החזרת רשומה יחידה בלבד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolInvoiceCust01",
+  "active": false
+}

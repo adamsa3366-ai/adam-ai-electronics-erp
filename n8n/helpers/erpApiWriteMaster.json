@@ -1,0 +1,352 @@
+{
+  "name": "ERP • פעולה אחת או שחזור בקשה קיימת",
+  "nodes": [
+    {
+      "id": "35231faf-e6f8-55fc-8e5e-45e1dc5afbc0",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "context",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e3923797-1008-5e20-9c2b-a5f3c0c6879e",
+      "name": "התנגשות מפתח שחזור או פעולה חדשה",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "התנגשות",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.context.ok!==true }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "שחזור",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.context.operation.completed===true }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "879f6b1e-2b78-561c-9579-3f0ef2d921d4",
+      "name": "אותו מפתח בקשה אינו מתיר תוכן אחר",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "requestId",
+              "name": "requestId",
+              "type": "string",
+              "value": "={{ String($execution.id) }}"
+            },
+            {
+              "id": "httpStatus",
+              "name": "httpStatus",
+              "type": "number",
+              "value": 409
+            },
+            {
+              "id": "error",
+              "name": "error",
+              "type": "object",
+              "value": {
+                "code": "CONFLICT",
+                "message": "מפתח הבקשה כבר משויך לתוכן אחר. יש לרענן וליצור בקשה חדשה.",
+                "retryable": false
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "694df4c4-efb9-5352-89a2-74a5eeafc4c6",
+      "name": "החזרת רשומה בלי כתיבה חוזרת",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiWriteAgain"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ $json.context }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "0bb3943b-656a-5141-bd75-1a8eb733bdce",
+      "name": "ביצוע עסקי אחרי בדיקת יומן",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiWriteKind1"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ $json.context }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "33318baf-d15d-5608-bca4-2e169939c78c",
+      "name": "סגירת יומן רק אחרי הצלחה עסקית",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiWriteDone1"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ $('קבלת קלט מתהליך מורשה').first().json.context }}",
+            "response": "={{ $json }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "response",
+              "displayName": "response",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "34347613-593b-5817-a688-93dd19a0561e",
+      "name": "החזרת תשובת הפעולה באותו חוזה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1800,
+        300
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify($json.response) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "2bc85f66-e9d0-5b9d-b088-4fa153c5f4d4",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • פעולה אחת או שחזור בקשה קיימת\nהתנגשות hash אינה מתירה כתיבה. completed משחזר מידע עדכני בלבד. בקשה שהחלה ולא הסתיימה ממשיכה מאותו מזהה; checkpoint נסגר רק אחרי אישור עסקי. שגיאה נותרת גלויה ואין retry שיוצר גוף חדש.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "התנגשות מפתח שחזור או פעולה חדשה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "התנגשות מפתח שחזור או פעולה חדשה": {
+      "main": [
+        [
+          {
+            "node": "אותו מפתח בקשה אינו מתיר תוכן אחר",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "החזרת רשומה בלי כתיבה חוזרת",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ביצוע עסקי אחרי בדיקת יומן",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ביצוע עסקי אחרי בדיקת יומן": {
+      "main": [
+        [
+          {
+            "node": "סגירת יומן רק אחרי הצלחה עסקית",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סגירת יומן רק אחרי הצלחה עסקית": {
+      "main": [
+        [
+          {
+            "node": "החזרת תשובת הפעולה באותו חוזה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolApiWriteMaster",
+  "active": false
+}

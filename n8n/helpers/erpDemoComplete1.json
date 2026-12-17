@@ -1,0 +1,441 @@
+{
+  "name": "ERP • קופת דמו מלאה עד אישור במייל",
+  "nodes": [
+    {
+      "id": "e4f5ff5b-be66-5877-8e50-6d31d29a6b9c",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "context",
+              "type": "object"
+            },
+            {
+              "name": "response",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "82dd8d5d-6eb3-57c5-915d-d9672a2f3b7d",
+      "name": "יצירת משלוח דמו קבוע",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolDemoShip0001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ $json.context }}",
+            "order": "={{ $json.response.data }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order",
+              "displayName": "order",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "8fe73a8a-e4c6-5965-a3ee-b35ae6ac8f8e",
+      "name": "אישור תשלום מדומה בלבד",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolDemoPay0001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ $('קבלת קלט מתהליך מורשה').first().json.context }}",
+            "order": "={{ $('קבלת קלט מתהליך מורשה').first().json.response.data }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order",
+              "displayName": "order",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "1d74499b-42bb-5b10-9145-4b4a68033f2a",
+      "name": "העברה אוטומטית לחשבונית לימודית",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiAutoInv01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ $('קבלת קלט מתהליך מורשה').first().json.context }}",
+            "response": "={{ $json }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "response",
+              "displayName": "response",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "b5747642-8f6d-52b8-ae47-180121f3af04",
+      "name": "אימות שכל שלבי הקופה נשמרו",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolDemoDeps0001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "shipment": "={{ $('יצירת משלוח דמו קבוע').first().json }}",
+            "payment": "={{ $('אישור תשלום מדומה בלבד').first().json }}",
+            "invoice": "={{ $json }}"
+          },
+          "schema": [
+            {
+              "id": "shipment",
+              "displayName": "shipment",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "payment",
+              "displayName": "payment",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice",
+              "displayName": "invoice",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "b16c366a-79e4-518c-b248-8147b4814067",
+      "name": "שליחת אישור הזמנה ותיעוד תוצאה",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolDemoMailWrap1"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ $('קבלת קלט מתהליך מורשה').first().json.context }}",
+            "order": "={{ $('אישור תשלום מדומה בלבד').first().json.data }}",
+            "shipment": "={{ $('יצירת משלוח דמו קבוע').first().json.data }}",
+            "invoiceId": "={{ $('העברה אוטומטית לחשבונית לימודית').first().json.data.fields.InvoiceId }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order",
+              "displayName": "order",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "shipment",
+              "displayName": "shipment",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoiceId",
+              "displayName": "invoiceId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "ad32daaa-c0f7-597e-acec-f0179132416e",
+      "name": "החזרת הזמנה ששולמה בדמו ואישור שנשלח",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1800,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": "={{ $json.ok===true }}"
+            },
+            {
+              "id": "httpStatus",
+              "name": "httpStatus",
+              "type": "number",
+              "value": 201
+            },
+            {
+              "id": "requestId",
+              "name": "requestId",
+              "type": "string",
+              "value": "={{ String($execution.id) }}"
+            },
+            {
+              "id": "data",
+              "name": "data",
+              "type": "object",
+              "value": "={{ $json.data }}"
+            },
+            {
+              "id": "invoiceId",
+              "name": "invoiceId",
+              "type": "string",
+              "value": "={{ $('העברה אוטומטית לחשבונית לימודית').first().json.data.fields.InvoiceId }}"
+            },
+            {
+              "id": "shipment",
+              "name": "shipment",
+              "type": "object",
+              "value": "={{ $('יצירת משלוח דמו קבוע').first().json.data }}"
+            },
+            {
+              "id": "confirmationMessageId",
+              "name": "confirmationMessageId",
+              "type": "string",
+              "value": "={{ $json.messageId }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d9eba7c5-6922-56bd-af40-9013288f371d",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • קופת דמו מלאה עד אישור במייל\nכל השלבים תחת אותה נעילה ויומן חיצוני. ShipmentId ואסמכתת דמו קבועים; אין סליקה אמיתית. חשבונית נכנסת ל־WF8, ואישור הזמנה נשלח בנפרד. כשל ביניים משאיר בקשה לא מושלמת לשחזור באותו מפתח.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "יצירת משלוח דמו קבוע",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "יצירת משלוח דמו קבוע": {
+      "main": [
+        [
+          {
+            "node": "אישור תשלום מדומה בלבד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "אישור תשלום מדומה בלבד": {
+      "main": [
+        [
+          {
+            "node": "העברה אוטומטית לחשבונית לימודית",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "העברה אוטומטית לחשבונית לימודית": {
+      "main": [
+        [
+          {
+            "node": "אימות שכל שלבי הקופה נשמרו",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "אימות שכל שלבי הקופה נשמרו": {
+      "main": [
+        [
+          {
+            "node": "שליחת אישור הזמנה ותיעוד תוצאה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שליחת אישור הזמנה ותיעוד תוצאה": {
+      "main": [
+        [
+          {
+            "node": "החזרת הזמנה ששולמה בדמו ואישור שנשלח",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolDemoComplete1",
+  "active": false
+}

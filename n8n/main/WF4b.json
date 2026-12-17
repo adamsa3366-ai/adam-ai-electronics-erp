@@ -1,0 +1,288 @@
+{
+  "name": "ERP • WF4b • בדיקת תשובות והסרה",
+  "nodes": [
+    {
+      "id": "6054ce54-e771-5ade-9271-d5008f8978a4",
+      "name": "סריקת תשובות כל חצי שעה",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "3e3cbaf4-76fa-511c-8e91-9949fa83d84c",
+      "name": "חיפוש תשובות שלא נקראו ב־Gmail",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolReplyInbox01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "purpose": "reply-poll"
+          },
+          "schema": [
+            {
+              "id": "purpose",
+              "displayName": "purpose",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "2cc021d4-d1d6-5621-b975-3776789a1a7c",
+      "name": "יש מועמדים לבדיקה",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.messages.length>0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "22d1f89a-28bd-525d-92f3-2f8e8b814faa",
+      "name": "הודעה נפרדת לכל בדיקת התאמה",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "fieldToSplitOut": "messages",
+        "options": {
+          "destinationFieldName": "message"
+        }
+      }
+    },
+    {
+      "id": "02331b09-b6c0-5cc3-a849-9adf771f12ce",
+      "name": "קריאת הודעת מועמד ללא קבצים מצורפים",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "get",
+        "messageId": "={{ $json.message.id }}",
+        "simple": false,
+        "options": {
+          "downloadAttachments": false
+        }
+      }
+    },
+    {
+      "id": "365fb05f-27a9-5681-ae7b-6deed7e90cfb",
+      "name": "אימות תשובה ועדכון הליד או הסרה",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolReplyWriter01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "message": "={{ $json }}"
+          },
+          "schema": [
+            {
+              "id": "message",
+              "displayName": "message",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "252ac22f-32b8-555a-9180-e434e2f565c9",
+      "name": "אין תשובות ואין קריאות מודל",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1020,
+        500
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "id": "noWork",
+              "name": "noWork",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "id": "modelCalls",
+              "name": "modelCalls",
+              "type": "number",
+              "value": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "3b71ebf6-7878-5b51-8473-ba59ff177cbc",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        20
+      ],
+      "parameters": {
+        "content": "## WF4b • בדיקת תשובות והסרה\nכל חצי שעה נבדקות תשובות ב־Gmail. זיהוי שולח ושרשור קודם לעדכון ליד או להסרה. כשאין תשובה אין קריאת מודל.",
+        "width": 800,
+        "height": 200,
+        "color": 4
+      }
+    }
+  ],
+  "connections": {
+    "סריקת תשובות כל חצי שעה": {
+      "main": [
+        [
+          {
+            "node": "חיפוש תשובות שלא נקראו ב־Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "חיפוש תשובות שלא נקראו ב־Gmail": {
+      "main": [
+        [
+          {
+            "node": "יש מועמדים לבדיקה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "יש מועמדים לבדיקה": {
+      "main": [
+        [
+          {
+            "node": "הודעה נפרדת לכל בדיקת התאמה",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "אין תשובות ואין קריאות מודל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הודעה נפרדת לכל בדיקת התאמה": {
+      "main": [
+        [
+          {
+            "node": "קריאת הודעת מועמד ללא קבצים מצורפים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת הודעת מועמד ללא קבצים מצורפים": {
+      "main": [
+        [
+          {
+            "node": "אימות תשובה ועדכון הליד או הסרה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolWF4b",
+  "active": false
+}
