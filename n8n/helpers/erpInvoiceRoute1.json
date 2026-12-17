@@ -80,7 +80,7 @@
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
-            "document": "={{ $json.document }}",
+            "document": "={{ ({...$json.document,mailKind:'invoice'}) }}",
             "job": "={{ $json.job }}",
             "leaseOwner": "={{ $json.leaseOwner }}"
           },
@@ -150,6 +150,22 @@
           ]
         }
       }
+    },
+    {
+      "id": "3ca0f35d-9fd5-5e43-9b5f-a7528dd3d2ac",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "name": "הסבר התהליך",
+      "parameters": {
+        "color": 5,
+        "content": "## בחירת מסירה של חשבונית בחנות או בדואר\nבודק אם המסמך שייך להזמנת אורח. מעביר לצפייה אישית או מסמן את סוג המסמך למשלוח בדואר.",
+        "width": 1450,
+        "height": 178
+      },
+      "position": [
+        50,
+        -125
+      ]
     }
   ],
   "connections": {

@@ -5,7 +5,8 @@
     "calls": [
       "schoolInvoiceQueueW"
     ],
-    "screenshot": "WF1"
+    "screenshot": "WF1",
+    "folder": "01 — תהליכים ראשיים להגשה"
   },
   {
     "id": "schoolWF8",
@@ -16,7 +17,8 @@
       "schoolWriterFinish1",
       "schoolStockSync29"
     ],
-    "screenshot": "WF8"
+    "screenshot": "WF8",
+    "folder": "01 — תהליכים ראשיים להגשה"
   },
   {
     "id": "schoolWF5",
@@ -25,7 +27,8 @@
       "schoolServiceMem29",
       "schoolServicePhoto1"
     ],
-    "screenshot": "WF5"
+    "screenshot": "WF5",
+    "folder": "01 — תהליכים ראשיים להגשה"
   },
   {
     "id": "schoolWF9",
@@ -33,13 +36,15 @@
     "calls": [
       "schoolReportScope24"
     ],
-    "screenshot": "WF9"
+    "screenshot": "WF9",
+    "folder": "01 — תהליכים ראשיים להגשה"
   },
   {
     "id": "schoolAcquire000001",
     "file": "n8n/helpers/erpAcquire000001.json",
     "calls": [],
-    "screenshot": "erpAcquire000001"
+    "screenshot": "erpAcquire000001",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolApiAutoInv01",
@@ -49,7 +54,8 @@
       "schoolApiWriteMeta",
       "schoolApiInvoices01"
     ],
-    "screenshot": "erpApiAutoInv01"
+    "screenshot": "erpApiAutoInv01",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolApiChat00001",
@@ -57,7 +63,8 @@
     "calls": [
       "schoolServiceAgent"
     ],
-    "screenshot": "erpApiChat00001"
+    "screenshot": "erpApiChat00001",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolApiDashboard",
@@ -69,25 +76,29 @@
       "schoolApiDataset01",
       "schoolApiDataset01"
     ],
-    "screenshot": "erpApiDashboard"
+    "screenshot": "erpApiDashboard",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolApiDataset01",
     "file": "n8n/helpers/erpApiDataset01.json",
     "calls": [],
-    "screenshot": "erpApiDataset01"
+    "screenshot": "erpApiDataset01",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolApiFind0001",
     "file": "n8n/helpers/erpApiFind0001.json",
     "calls": [],
-    "screenshot": "erpApiFind0001"
+    "screenshot": "erpApiFind0001",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolApiGuard0001",
     "file": "n8n/helpers/erpApiGuard0001.json",
     "calls": [],
-    "screenshot": "erpApiGuard0001"
+    "screenshot": "erpApiGuard0001",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolApiInvPlan001",
@@ -96,7 +107,8 @@
       "schoolApiFind0001",
       "schoolApiFind0001"
     ],
-    "screenshot": "erpApiInvPlan001"
+    "screenshot": "erpApiInvPlan001",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolApiInvQueue01",
@@ -104,7 +116,8 @@
     "calls": [
       "schoolInvoiceQueue01"
     ],
-    "screenshot": "erpApiInvQueue01"
+    "screenshot": "erpApiInvQueue01",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolApiInvSaved01",
@@ -112,7 +125,8 @@
     "calls": [
       "schoolApiInvQueue01"
     ],
-    "screenshot": "erpApiInvSaved01"
+    "screenshot": "erpApiInvSaved01",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolApiInvoiceNew",
@@ -122,7 +136,8 @@
       "schoolApiPersist01",
       "schoolApiInvSaved01"
     ],
-    "screenshot": "erpApiInvoiceNew"
+    "screenshot": "erpApiInvoiceNew",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolApiInvoiceOld",
@@ -130,7 +145,8 @@
     "calls": [
       "schoolApiInvQueue01"
     ],
-    "screenshot": "erpApiInvoiceOld"
+    "screenshot": "erpApiInvoiceOld",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolApiInvoices01",
@@ -140,7 +156,8 @@
       "schoolApiInvoiceNew",
       "schoolApiInvoiceOld"
     ],
-    "screenshot": "erpApiInvoices01"
+    "screenshot": "erpApiInvoices01",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolApiOrderAfter",
@@ -148,7 +165,8 @@
     "calls": [
       "schoolApiAutoInv01"
     ],
-    "screenshot": "erpApiOrderAfter"
+    "screenshot": "erpApiOrderAfter",
+    "folder": "04 — הזמנות ומלאי"
   },
   {
     "id": "schoolApiOrderAgain",
@@ -157,7 +175,8 @@
       "schoolApiWriteMeta",
       "schoolApiFind0001"
     ],
-    "screenshot": "erpApiOrderAgain"
+    "screenshot": "erpApiOrderAgain",
+    "folder": "04 — הזמנות ומלאי"
   },
   {
     "id": "schoolApiOrderCheck",
@@ -166,7 +185,8 @@
       "schoolApiFind0001",
       "schoolApiDataset01"
     ],
-    "screenshot": "erpApiOrderCheck"
+    "screenshot": "erpApiOrderCheck",
+    "folder": "04 — הזמנות ומלאי"
   },
   {
     "id": "schoolApiOrderEdit1",
@@ -177,7 +197,8 @@
       "schoolApiPersist01",
       "schoolApiOrderAfter"
     ],
-    "screenshot": "erpApiOrderEdit1"
+    "screenshot": "erpApiOrderEdit1",
+    "folder": "04 — הזמנות ומלאי"
   },
   {
     "id": "schoolApiOrderEditP",
@@ -185,7 +206,8 @@
     "calls": [
       "schoolApiOrderCheck"
     ],
-    "screenshot": "erpApiOrderEditP"
+    "screenshot": "erpApiOrderEditP",
+    "folder": "04 — הזמנות ומלאי"
   },
   {
     "id": "schoolApiOrderMake1",
@@ -194,7 +216,8 @@
       "schoolApiFind0001",
       "schoolApiOrderNew01"
     ],
-    "screenshot": "erpApiOrderMake1"
+    "screenshot": "erpApiOrderMake1",
+    "folder": "04 — הזמנות ומלאי"
   },
   {
     "id": "schoolApiOrderNew01",
@@ -203,7 +226,8 @@
       "schoolApiOrderPlan1",
       "schoolApiPersist01"
     ],
-    "screenshot": "erpApiOrderNew01"
+    "screenshot": "erpApiOrderNew01",
+    "folder": "04 — הזמנות ומלאי"
   },
   {
     "id": "schoolApiOrderPlan1",
@@ -213,7 +237,8 @@
       "schoolApiDataset01",
       "schoolApiDataset01"
     ],
-    "screenshot": "erpApiOrderPlan1"
+    "screenshot": "erpApiOrderPlan1",
+    "folder": "04 — הזמנות ומלאי"
   },
   {
     "id": "schoolApiOrders0001",
@@ -221,15 +246,17 @@
     "calls": [
       "schoolApiOrderMake1",
       "schoolApiOrderEdit1",
-      "schoolDemoDispatch1"
+      "schoolDemoComplete1"
     ],
-    "screenshot": "erpApiOrders0001"
+    "screenshot": "erpApiOrders0001",
+    "folder": "04 — הזמנות ומלאי"
   },
   {
     "id": "schoolApiPersist01",
     "file": "n8n/helpers/erpApiPersist01.json",
     "calls": [],
-    "screenshot": "erpApiPersist01"
+    "screenshot": "erpApiPersist01",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolApiReadRoute",
@@ -238,21 +265,15 @@
       "schoolApiDashboard",
       "schoolApiRecords01"
     ],
-    "screenshot": "erpApiReadRoute"
+    "screenshot": "erpApiReadRoute",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolApiRecords01",
     "file": "n8n/helpers/erpApiRecords01.json",
     "calls": [],
-    "screenshot": "erpApiRecords01"
-  },
-  {
-    "id": "schoolApiReplayData1",
-    "file": "n8n/helpers/erpApiReplayData1.json",
-    "calls": [
-      "schoolApiOrderAgain"
-    ],
-    "screenshot": "erpApiReplayData1"
+    "screenshot": "erpApiRecords01",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolApiRouter001",
@@ -263,7 +284,8 @@
       "schoolApiChat00001",
       "schoolApiWriter0001"
     ],
-    "screenshot": "erpApiRouter001"
+    "screenshot": "erpApiRouter001",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolApiSimple0001",
@@ -273,7 +295,8 @@
       "schoolApiSimplePlan",
       "schoolApiPersist01"
     ],
-    "screenshot": "erpApiSimple0001"
+    "screenshot": "erpApiSimple0001",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolApiSimplePlan",
@@ -281,16 +304,18 @@
     "calls": [
       "schoolApiFind0001"
     ],
-    "screenshot": "erpApiSimplePlan"
+    "screenshot": "erpApiSimplePlan",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolApiWriteAgain",
     "file": "n8n/helpers/erpApiWriteAgain.json",
     "calls": [
       "schoolApiFind0001",
-      "schoolApiReplayData1"
+      "schoolApiOrderAgain"
     ],
-    "screenshot": "erpApiWriteAgain"
+    "screenshot": "erpApiWriteAgain",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolApiWriteCheck",
@@ -301,19 +326,22 @@
       "schoolApiWriteLog1",
       "schoolApiWriteMaster"
     ],
-    "screenshot": "erpApiWriteCheck"
+    "screenshot": "erpApiWriteCheck",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolApiWriteDone1",
     "file": "n8n/helpers/erpApiWriteDone1.json",
     "calls": [],
-    "screenshot": "erpApiWriteDone1"
+    "screenshot": "erpApiWriteDone1",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolApiWriteGuard",
     "file": "n8n/helpers/erpApiWriteGuard.json",
     "calls": [],
-    "screenshot": "erpApiWriteGuard"
+    "screenshot": "erpApiWriteGuard",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolApiWriteKind1",
@@ -323,13 +351,15 @@
       "schoolApiOrders0001",
       "schoolApiInvoices01"
     ],
-    "screenshot": "erpApiWriteKind1"
+    "screenshot": "erpApiWriteKind1",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolApiWriteLog1",
     "file": "n8n/helpers/erpApiWriteLog1.json",
     "calls": [],
-    "screenshot": "erpApiWriteLog1"
+    "screenshot": "erpApiWriteLog1",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolApiWriteMaster",
@@ -339,13 +369,15 @@
       "schoolApiWriteKind1",
       "schoolApiWriteDone1"
     ],
-    "screenshot": "erpApiWriteMaster"
+    "screenshot": "erpApiWriteMaster",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolApiWriteMeta",
     "file": "n8n/helpers/erpApiWriteMeta.json",
     "calls": [],
-    "screenshot": "erpApiWriteMeta"
+    "screenshot": "erpApiWriteMeta",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolApiWriter0001",
@@ -355,13 +387,15 @@
       "schoolApiWriteCheck",
       "schoolWriterFinish1"
     ],
-    "screenshot": "erpApiWriter0001"
+    "screenshot": "erpApiWriter0001",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolCatalogRag001",
     "file": "n8n/helpers/erpCatalogRag001.json",
     "calls": [],
-    "screenshot": "erpCatalogRag001"
+    "screenshot": "erpCatalogRag001",
+    "folder": "02 — סוכני AI"
   },
   {
     "id": "schoolConv26ce4d1fDispatch",
@@ -369,7 +403,8 @@
     "calls": [
       "schoolConv26ce4d1fSend"
     ],
-    "screenshot": "erpConv26ce4d1fDispatch"
+    "screenshot": "erpConv26ce4d1fDispatch",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolConv26ce4d1fSend",
@@ -377,13 +412,15 @@
     "calls": [
       "schoolConv26ce4d1fText"
     ],
-    "screenshot": "erpConv26ce4d1fSend"
+    "screenshot": "erpConv26ce4d1fSend",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolConv26ce4d1fText",
     "file": "n8n/helpers/erpConv26ce4d1fText.json",
     "calls": [],
-    "screenshot": "erpConv26ce4d1fText"
+    "screenshot": "erpConv26ce4d1fText",
+    "folder": "02 — סוכני AI"
   },
   {
     "id": "schoolDemoComplete1",
@@ -395,31 +432,26 @@
       "schoolDemoDeps0001",
       "schoolDemoMailWrap1"
     ],
-    "screenshot": "erpDemoComplete1"
+    "screenshot": "erpDemoComplete1",
+    "folder": "04 — הזמנות ומלאי"
   },
   {
     "id": "schoolDemoDeps0001",
     "file": "n8n/helpers/erpDemoDeps0001.json",
     "calls": [],
-    "screenshot": "erpDemoDeps0001"
-  },
-  {
-    "id": "schoolDemoDispatch1",
-    "file": "n8n/helpers/erpDemoDispatch1.json",
-    "calls": [
-      "schoolDemoComplete1"
-    ],
-    "screenshot": "erpDemoDispatch1"
+    "screenshot": "erpDemoDeps0001",
+    "folder": "04 — הזמנות ומלאי"
   },
   {
     "id": "schoolDemoMail0001",
     "file": "n8n/helpers/erpDemoMail0001.json",
     "calls": [
       "schoolInvoiceJobNew",
-      "schoolOrderEmail01",
+      "schoolInvoiceEmail1",
       "schoolApiPersist01"
     ],
-    "screenshot": "erpDemoMail0001"
+    "screenshot": "erpDemoMail0001",
+    "folder": "04 — הזמנות ומלאי"
   },
   {
     "id": "schoolDemoMailWrap1",
@@ -428,7 +460,8 @@
       "schoolDemoMail0001",
       "schoolApiPersist01"
     ],
-    "screenshot": "erpDemoMailWrap1"
+    "screenshot": "erpDemoMailWrap1",
+    "folder": "04 — הזמנות ומלאי"
   },
   {
     "id": "schoolDemoPay0001",
@@ -438,7 +471,8 @@
       "schoolApiOrderCheck",
       "schoolApiPersist01"
     ],
-    "screenshot": "erpDemoPay0001"
+    "screenshot": "erpDemoPay0001",
+    "folder": "04 — הזמנות ומלאי"
   },
   {
     "id": "schoolDemoShip0001",
@@ -447,7 +481,8 @@
       "schoolApiFind0001",
       "schoolApiPersist01"
     ],
-    "screenshot": "erpDemoShip0001"
+    "screenshot": "erpDemoShip0001",
+    "folder": "04 — הזמנות ומלאי"
   },
   {
     "id": "schoolInvoiceBegin1",
@@ -455,28 +490,25 @@
     "calls": [
       "schoolInvoiceReserve"
     ],
-    "screenshot": "erpInvoiceBegin1"
+    "screenshot": "erpInvoiceBegin1",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceCheck1",
     "file": "n8n/helpers/erpInvoiceCheck1.json",
     "calls": [],
-    "screenshot": "erpInvoiceCheck1"
+    "screenshot": "erpInvoiceCheck1",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceContext",
     "file": "n8n/helpers/erpInvoiceContext.json",
     "calls": [
-      "schoolInvoiceCust01",
-      "schoolInvoiceOrder1"
+      "schoolApiFind0001",
+      "schoolApiFind0001"
     ],
-    "screenshot": "erpInvoiceContext"
-  },
-  {
-    "id": "schoolInvoiceCust01",
-    "file": "n8n/helpers/erpInvoiceCust01.json",
-    "calls": [],
-    "screenshot": "erpInvoiceCust01"
+    "screenshot": "erpInvoiceContext",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceDigest",
@@ -484,21 +516,25 @@
     "calls": [
       "schoolInvoiceHtml01"
     ],
-    "screenshot": "erpInvoiceDigest"
+    "screenshot": "erpInvoiceDigest",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceDone01",
     "file": "n8n/helpers/erpInvoiceDone01.json",
     "calls": [],
-    "screenshot": "erpInvoiceDone01"
+    "screenshot": "erpInvoiceDone01",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceDraft1",
     "file": "n8n/helpers/erpInvoiceDraft1.json",
     "calls": [
-      "schoolInvoiceDraftN"
+      "schoolInvoiceDraftN",
+      "schoolOrderDraftN1"
     ],
-    "screenshot": "erpInvoiceDraft1"
+    "screenshot": "erpInvoiceDraft1",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceDraftN",
@@ -506,7 +542,8 @@
     "calls": [
       "schoolInvoiceHtml01"
     ],
-    "screenshot": "erpInvoiceDraftN"
+    "screenshot": "erpInvoiceDraftN",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceDrive1",
@@ -516,7 +553,8 @@
       "schoolInvoiceFileNew",
       "schoolInvoiceUpload1"
     ],
-    "screenshot": "erpInvoiceDrive1"
+    "screenshot": "erpInvoiceDrive1",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceEmail1",
@@ -525,13 +563,15 @@
       "schoolInvoiceDraft1",
       "schoolInvoiceSend01"
     ],
-    "screenshot": "erpInvoiceEmail1"
+    "screenshot": "erpInvoiceEmail1",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceError1",
     "file": "n8n/helpers/erpInvoiceError1.json",
     "calls": [],
-    "screenshot": "erpInvoiceError1"
+    "screenshot": "erpInvoiceError1",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceFault1",
@@ -539,19 +579,22 @@
     "calls": [
       "schoolInvoiceError1"
     ],
-    "screenshot": "erpInvoiceFault1"
+    "screenshot": "erpInvoiceFault1",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceFileId",
     "file": "n8n/helpers/erpInvoiceFileId.json",
     "calls": [],
-    "screenshot": "erpInvoiceFileId"
+    "screenshot": "erpInvoiceFileId",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceFileNew",
     "file": "n8n/helpers/erpInvoiceFileNew.json",
     "calls": [],
-    "screenshot": "erpInvoiceFileNew"
+    "screenshot": "erpInvoiceFileNew",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceFinal1",
@@ -559,19 +602,22 @@
     "calls": [
       "schoolInvoiceDone01"
     ],
-    "screenshot": "erpInvoiceFinal1"
+    "screenshot": "erpInvoiceFinal1",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceHtml01",
     "file": "n8n/helpers/erpInvoiceHtml01.json",
     "calls": [],
-    "screenshot": "erpInvoiceHtml01"
+    "screenshot": "erpInvoiceHtml01",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceJobNew",
     "file": "n8n/helpers/erpInvoiceJobNew.json",
     "calls": [],
-    "screenshot": "erpInvoiceJobNew"
+    "screenshot": "erpInvoiceJobNew",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceNewNum",
@@ -581,25 +627,22 @@
       "schoolInvoicePlan01",
       "schoolInvoiceJobNew"
     ],
-    "screenshot": "erpInvoiceNewNum"
+    "screenshot": "erpInvoiceNewNum",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceNums01",
     "file": "n8n/helpers/erpInvoiceNums01.json",
     "calls": [],
-    "screenshot": "erpInvoiceNums01"
-  },
-  {
-    "id": "schoolInvoiceOrder1",
-    "file": "n8n/helpers/erpInvoiceOrder1.json",
-    "calls": [],
-    "screenshot": "erpInvoiceOrder1"
+    "screenshot": "erpInvoiceNums01",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoicePlan01",
     "file": "n8n/helpers/erpInvoicePlan01.json",
     "calls": [],
-    "screenshot": "erpInvoicePlan01"
+    "screenshot": "erpInvoicePlan01",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceProcess",
@@ -610,7 +653,8 @@
       "schoolInvoiceRun001",
       "schoolInvoiceFault1"
     ],
-    "screenshot": "erpInvoiceProcess"
+    "screenshot": "erpInvoiceProcess",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceQueue01",
@@ -619,7 +663,8 @@
       "schoolInvoiceContext",
       "schoolInvoiceCheck1"
     ],
-    "screenshot": "erpInvoiceQueue01"
+    "screenshot": "erpInvoiceQueue01",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceQueueW",
@@ -630,7 +675,8 @@
       "schoolInvoiceError1",
       "schoolWriterFinish1"
     ],
-    "screenshot": "erpInvoiceQueueW"
+    "screenshot": "erpInvoiceQueueW",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceReDone",
@@ -638,7 +684,8 @@
     "calls": [
       "schoolInvoiceDone01"
     ],
-    "screenshot": "erpInvoiceReDone"
+    "screenshot": "erpInvoiceReDone",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceReserve",
@@ -646,7 +693,8 @@
     "calls": [
       "schoolInvoiceNewNum"
     ],
-    "screenshot": "erpInvoiceReserve"
+    "screenshot": "erpInvoiceReserve",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceRoute1",
@@ -654,7 +702,8 @@
     "calls": [
       "schoolInvoiceEmail1"
     ],
-    "screenshot": "erpInvoiceRoute1"
+    "screenshot": "erpInvoiceRoute1",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceRun001",
@@ -667,7 +716,8 @@
       "schoolInvoiceFault1",
       "schoolInvoiceFault1"
     ],
-    "screenshot": "erpInvoiceRun001"
+    "screenshot": "erpInvoiceRun001",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceSelect",
@@ -675,7 +725,8 @@
     "calls": [
       "schoolInvoiceProcess"
     ],
-    "screenshot": "erpInvoiceSelect"
+    "screenshot": "erpInvoiceSelect",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceSend01",
@@ -683,7 +734,8 @@
     "calls": [
       "schoolInvoiceSentQ1"
     ],
-    "screenshot": "erpInvoiceSend01"
+    "screenshot": "erpInvoiceSend01",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceSentQ1",
@@ -691,7 +743,8 @@
     "calls": [
       "schoolSentLookup01"
     ],
-    "screenshot": "erpInvoiceSentQ1"
+    "screenshot": "erpInvoiceSentQ1",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolInvoiceUpload1",
@@ -700,7 +753,8 @@
       "schoolInvoiceHtml01",
       "schoolInvoiceDigest"
     ],
-    "screenshot": "erpInvoiceUpload1"
+    "screenshot": "erpInvoiceUpload1",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolKnowledgeTool",
@@ -709,7 +763,8 @@
       "schoolPolicySearch1",
       "schoolProductLookup"
     ],
-    "screenshot": "erpKnowledgeTool"
+    "screenshot": "erpKnowledgeTool",
+    "folder": "02 — סוכני AI"
   },
   {
     "id": "schoolLeadScan0001",
@@ -717,7 +772,8 @@
     "calls": [
       "schoolApiPersist01"
     ],
-    "screenshot": "erpLeadScan0001"
+    "screenshot": "erpLeadScan0001",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolLeadWriter01",
@@ -727,52 +783,22 @@
       "schoolLeadScan0001",
       "schoolWriterFinish1"
     ],
-    "screenshot": "erpLeadWriter01"
+    "screenshot": "erpLeadWriter01",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolManagerReport",
     "file": "n8n/helpers/erpManagerReport.json",
     "calls": [],
-    "screenshot": "erpManagerReport"
-  },
-  {
-    "id": "schoolOrderDraft01",
-    "file": "n8n/helpers/erpOrderDraft01.json",
-    "calls": [
-      "schoolOrderDraftN1"
-    ],
-    "screenshot": "erpOrderDraft01"
+    "screenshot": "erpManagerReport",
+    "folder": "02 — סוכני AI"
   },
   {
     "id": "schoolOrderDraftN1",
     "file": "n8n/helpers/erpOrderDraftN1.json",
     "calls": [],
-    "screenshot": "erpOrderDraftN1"
-  },
-  {
-    "id": "schoolOrderEmail01",
-    "file": "n8n/helpers/erpOrderEmail01.json",
-    "calls": [
-      "schoolOrderDraft01",
-      "schoolOrderSend001"
-    ],
-    "screenshot": "erpOrderEmail01"
-  },
-  {
-    "id": "schoolOrderSend001",
-    "file": "n8n/helpers/erpOrderSend001.json",
-    "calls": [
-      "schoolOrderSentQ01"
-    ],
-    "screenshot": "erpOrderSend001"
-  },
-  {
-    "id": "schoolOrderSentQ01",
-    "file": "n8n/helpers/erpOrderSentQ01.json",
-    "calls": [
-      "schoolSentLookup01"
-    ],
-    "screenshot": "erpOrderSentQ01"
+    "screenshot": "erpOrderDraftN1",
+    "folder": "05 — חשבוניות ומסמכים"
   },
   {
     "id": "schoolOwnerStock28",
@@ -781,7 +807,8 @@
       "schoolApiDataset01",
       "schoolOwnerWindow1"
     ],
-    "screenshot": "erpOwnerStock28"
+    "screenshot": "erpOwnerStock28",
+    "folder": "02 — סוכני AI"
   },
   {
     "id": "schoolOwnerWindow1",
@@ -789,7 +816,8 @@
     "calls": [
       "schoolManagerReport"
     ],
-    "screenshot": "erpOwnerWindow1"
+    "screenshot": "erpOwnerWindow1",
+    "folder": "02 — סוכני AI"
   },
   {
     "id": "schoolPaidStock29",
@@ -798,19 +826,22 @@
       "schoolDemoPay0001",
       "schoolStockSync29"
     ],
-    "screenshot": "erpPaidStock29"
+    "screenshot": "erpPaidStock29",
+    "folder": "04 — הזמנות ומלאי"
   },
   {
     "id": "schoolPhotoMatch26",
     "file": "n8n/helpers/erpPhotoMatch26.json",
     "calls": [],
-    "screenshot": "erpPhotoMatch26"
+    "screenshot": "erpPhotoMatch26",
+    "folder": "02 — סוכני AI"
   },
   {
     "id": "schoolPolicySearch1",
     "file": "n8n/helpers/erpPolicySearch1.json",
     "calls": [],
-    "screenshot": "erpPolicySearch1"
+    "screenshot": "erpPolicySearch1",
+    "folder": "02 — סוכני AI"
   },
   {
     "id": "schoolProductLookup",
@@ -818,19 +849,15 @@
     "calls": [
       "schoolCatalogRag001"
     ],
-    "screenshot": "erpProductLookup"
+    "screenshot": "erpProductLookup",
+    "folder": "02 — סוכני AI"
   },
   {
     "id": "schoolReadPhoto27",
     "file": "n8n/helpers/erpReadPhoto27.json",
     "calls": [],
-    "screenshot": "erpReadPhoto27"
-  },
-  {
-    "id": "schoolRelease000001",
-    "file": "n8n/helpers/erpRelease000001.json",
-    "calls": [],
-    "screenshot": "erpRelease000001"
+    "screenshot": "erpReadPhoto27",
+    "folder": "02 — סוכני AI"
   },
   {
     "id": "schoolReplyCore001",
@@ -841,13 +868,15 @@
       "schoolReplyPlan001",
       "schoolReplySave001"
     ],
-    "screenshot": "erpReplyCore001"
+    "screenshot": "erpReplyCore001",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolReplyInbox01",
     "file": "n8n/helpers/erpReplyInbox01.json",
     "calls": [],
-    "screenshot": "erpReplyInbox01"
+    "screenshot": "erpReplyInbox01",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolReplyLeadSave",
@@ -855,19 +884,22 @@
     "calls": [
       "schoolApiPersist01"
     ],
-    "screenshot": "erpReplyLeadSave"
+    "screenshot": "erpReplyLeadSave",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolReplyMatch01",
     "file": "n8n/helpers/erpReplyMatch01.json",
     "calls": [],
-    "screenshot": "erpReplyMatch01"
+    "screenshot": "erpReplyMatch01",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolReplyPlan001",
     "file": "n8n/helpers/erpReplyPlan001.json",
     "calls": [],
-    "screenshot": "erpReplyPlan001"
+    "screenshot": "erpReplyPlan001",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolReplySave001",
@@ -876,7 +908,8 @@
       "schoolReplyLeadSave",
       "schoolConv26ce4d1fDispatch"
     ],
-    "screenshot": "erpReplySave001"
+    "screenshot": "erpReplySave001",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolReplyWriter01",
@@ -886,7 +919,8 @@
       "schoolReplyCore001",
       "schoolWriterFinish1"
     ],
-    "screenshot": "erpReplyWriter01"
+    "screenshot": "erpReplyWriter01",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolReportScope24",
@@ -894,7 +928,8 @@
     "calls": [
       "schoolOwnerStock28"
     ],
-    "screenshot": "erpReportScope24"
+    "screenshot": "erpReportScope24",
+    "folder": "02 — סוכני AI"
   },
   {
     "id": "schoolSalesBegin01",
@@ -902,7 +937,8 @@
     "calls": [
       "schoolSalesLeadFault"
     ],
-    "screenshot": "erpSalesBegin01"
+    "screenshot": "erpSalesBegin01",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolSalesConsume",
@@ -910,7 +946,8 @@
     "calls": [
       "schoolSalesSentQ01"
     ],
-    "screenshot": "erpSalesConsume"
+    "screenshot": "erpSalesConsume",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolSalesDone001",
@@ -919,7 +956,8 @@
       "schoolSalesFinalize",
       "schoolApiFind0001"
     ],
-    "screenshot": "erpSalesDone001"
+    "screenshot": "erpSalesDone001",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolSalesDraft01",
@@ -927,28 +965,32 @@
     "calls": [
       "schoolSalesAgent"
     ],
-    "screenshot": "erpSalesDraft01"
+    "screenshot": "erpSalesDraft01",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolSalesDraftChk",
     "file": "n8n/helpers/erpSalesDraftChk.json",
     "calls": [],
-    "screenshot": "erpSalesDraftChk"
+    "screenshot": "erpSalesDraftChk",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolSalesAgent",
     "file": "n8n/agents/SalesAgent.json",
     "calls": [],
-    "screenshot": "erpSalesDraftNew"
+    "screenshot": "erpSalesDraftNew",
+    "folder": "02 — סוכני AI"
   },
   {
     "id": "schoolSalesFinalize",
     "file": "n8n/helpers/erpSalesFinalize.json",
     "calls": [
       "schoolApiFind0001",
-      "schoolSalesLeadSave"
+      "schoolApiPersist01"
     ],
-    "screenshot": "erpSalesFinalize"
+    "screenshot": "erpSalesFinalize",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolSalesLeadFault",
@@ -957,15 +999,8 @@
       "schoolApiFind0001",
       "schoolApiPersist01"
     ],
-    "screenshot": "erpSalesLeadFault"
-  },
-  {
-    "id": "schoolSalesLeadSave",
-    "file": "n8n/helpers/erpSalesLeadSave.json",
-    "calls": [
-      "schoolApiPersist01"
-    ],
-    "screenshot": "erpSalesLeadSave"
+    "screenshot": "erpSalesLeadFault",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolSalesNew0001",
@@ -973,13 +1008,15 @@
     "calls": [
       "schoolSalesReserve"
     ],
-    "screenshot": "erpSalesNew0001"
+    "screenshot": "erpSalesNew0001",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolSalesReserve",
     "file": "n8n/helpers/erpSalesReserve.json",
     "calls": [],
-    "screenshot": "erpSalesReserve"
+    "screenshot": "erpSalesReserve",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolSalesRun001",
@@ -990,7 +1027,8 @@
       "schoolSalesSend001",
       "schoolSalesDone001"
     ],
-    "screenshot": "erpSalesRun001"
+    "screenshot": "erpSalesRun001",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolSalesSelect1",
@@ -999,7 +1037,8 @@
       "schoolApiFind0001",
       "schoolSalesNew0001"
     ],
-    "screenshot": "erpSalesSelect1"
+    "screenshot": "erpSalesSelect1",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolSalesSend001",
@@ -1009,7 +1048,8 @@
       "schoolSalesDraftChk",
       "schoolSalesConsume"
     ],
-    "screenshot": "erpSalesSend001"
+    "screenshot": "erpSalesSend001",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolSalesSendGate",
@@ -1017,7 +1057,8 @@
     "calls": [
       "schoolApiFind0001"
     ],
-    "screenshot": "erpSalesSendGate"
+    "screenshot": "erpSalesSendGate",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolSalesSentQ01",
@@ -1025,7 +1066,8 @@
     "calls": [
       "schoolSentLookup01"
     ],
-    "screenshot": "erpSalesSentQ01"
+    "screenshot": "erpSalesSentQ01",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolSalesStart01",
@@ -1034,13 +1076,15 @@
       "schoolSalesBegin01",
       "schoolSalesSendGate"
     ],
-    "screenshot": "erpSalesStart01"
+    "screenshot": "erpSalesStart01",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolSentList0001",
     "file": "n8n/helpers/erpSentList0001.json",
     "calls": [],
-    "screenshot": "erpSentList0001"
+    "screenshot": "erpSentList0001",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolSentLookup01",
@@ -1049,13 +1093,15 @@
       "schoolSentList0001",
       "schoolSentMatch001"
     ],
-    "screenshot": "erpSentLookup01"
+    "screenshot": "erpSentLookup01",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolSentMatch001",
     "file": "n8n/helpers/erpSentMatch001.json",
     "calls": [],
-    "screenshot": "erpSentMatch001"
+    "screenshot": "erpSentMatch001",
+    "folder": "03 — מכירות ולידים"
   },
   {
     "id": "schoolServiceAgent",
@@ -1063,7 +1109,8 @@
     "calls": [
       "schoolKnowledgeTool"
     ],
-    "screenshot": "erpServiceCore01"
+    "screenshot": "erpServiceCore01",
+    "folder": "02 — סוכני AI"
   },
   {
     "id": "schoolServiceMem29",
@@ -1071,7 +1118,8 @@
     "calls": [
       "schoolVisionRoute26"
     ],
-    "screenshot": "erpServiceMem29"
+    "screenshot": "erpServiceMem29",
+    "folder": "02 — סוכני AI"
   },
   {
     "id": "schoolServiceOrder1",
@@ -1079,19 +1127,22 @@
     "calls": [
       "schoolServiceAgent"
     ],
-    "screenshot": "erpServiceOrder1"
+    "screenshot": "erpServiceOrder1",
+    "folder": "02 — סוכני AI"
   },
   {
     "id": "schoolServicePhoto1",
     "file": "n8n/helpers/erpServicePhoto1.json",
     "calls": [],
-    "screenshot": "erpServicePhoto1"
+    "screenshot": "erpServicePhoto1",
+    "folder": "02 — סוכני AI"
   },
   {
     "id": "schoolStockApply29",
     "file": "n8n/helpers/erpStockApply29.json",
     "calls": [],
-    "screenshot": "erpStockApply29"
+    "screenshot": "erpStockApply29",
+    "folder": "04 — הזמנות ומלאי"
   },
   {
     "id": "schoolStockSync29",
@@ -1100,7 +1151,8 @@
       "schoolApiDataset01",
       "schoolStockApply29"
     ],
-    "screenshot": "erpStockSync29"
+    "screenshot": "erpStockSync29",
+    "folder": "04 — הזמנות ומלאי"
   },
   {
     "id": "schoolVisionRoute26",
@@ -1111,15 +1163,15 @@
       "schoolPhotoMatch26",
       "schoolServiceOrder1"
     ],
-    "screenshot": "erpVisionRoute26"
+    "screenshot": "erpVisionRoute26",
+    "folder": "02 — סוכני AI"
   },
   {
     "id": "schoolWriterFinish1",
     "file": "n8n/helpers/erpWriterFinish1.json",
-    "calls": [
-      "schoolRelease000001"
-    ],
-    "screenshot": "erpWriterFinish1"
+    "calls": [],
+    "screenshot": "erpWriterFinish1",
+    "folder": "06 — API ותשתיות"
   },
   {
     "id": "schoolWF4a",
@@ -1130,7 +1182,8 @@
       "schoolSalesRun001",
       "schoolWriterFinish1"
     ],
-    "screenshot": "WF4a"
+    "screenshot": "WF4a",
+    "folder": "01 — תהליכים ראשיים להגשה"
   },
   {
     "id": "schoolWF3",
@@ -1138,7 +1191,8 @@
     "calls": [
       "schoolLeadWriter01"
     ],
-    "screenshot": "WF3"
+    "screenshot": "WF3",
+    "folder": "01 — תהליכים ראשיים להגשה"
   },
   {
     "id": "schoolWF13",
@@ -1146,13 +1200,15 @@
     "calls": [
       "schoolApiRouter001"
     ],
-    "screenshot": "WF13"
+    "screenshot": "WF13",
+    "folder": "01 — תהליכים ראשיים להגשה"
   },
   {
     "id": "schoolWF6",
     "file": "n8n/main/WF6.json",
     "calls": [],
-    "screenshot": "WF6"
+    "screenshot": "WF6",
+    "folder": "01 — תהליכים ראשיים להגשה"
   },
   {
     "id": "schoolWF4b",
@@ -1161,12 +1217,14 @@
       "schoolReplyInbox01",
       "schoolReplyWriter01"
     ],
-    "screenshot": "WF4b"
+    "screenshot": "WF4b",
+    "folder": "01 — תהליכים ראשיים להגשה"
   },
   {
     "id": "schoolWF7",
     "file": "n8n/main/WF7.json",
     "calls": [],
-    "screenshot": "WF7"
+    "screenshot": "WF7",
+    "folder": "01 — תהליכים ראשיים להגשה"
   }
 ]

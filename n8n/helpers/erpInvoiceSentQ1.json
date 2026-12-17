@@ -1,5 +1,5 @@
 {
-  "name": "ERP • בירור חשבונית בנשלחו",
+  "name": "ERP • איתור משלוח לפי סוג המסמך",
   "nodes": [
     {
       "id": "ade36eb6-ef19-54d5-a99f-5d7950214597",
@@ -51,7 +51,7 @@
           "mappingMode": "defineBelow",
           "value": {
             "recipient": "={{ $('קבלת קלט מתהליך מורשה').first().json.document.CustomerEmail }}",
-            "subject": "={{ ($('קבלת קלט מתהליך מורשה').first().json.document.InvoiceId.startsWith('TEST-')?'[בדיקת מערכת] ':'')+($('קבלת קלט מתהליך מורשה').first().json.document.PaidOrder?'חשבונית מס/קבלה':'מסמך')+' '+$('קבלת קלט מתהליך מורשה').first().json.document.InvoiceNumber+($('קבלת קלט מתהליך מורשה').first().json.document.OrderNumber?' · מספר הזמנה '+String($('קבלת קלט מתהליך מורשה').first().json.document.OrderNumber).replace(/[^A-Za-z0-9-]/g,''):'')+' | Adam AI Electronics | אסמכתה AAI-'+$('קבלת קלט מתהליך מורשה').first().json.document.InvoiceId }}",
+            "subject": "={{ $('קבלת קלט מתהליך מורשה').first().json.document.mailKind==='order' ? ('אישור הזמנה דמו '+$('קבלת קלט מתהליך מורשה').first().json.document.OrderNumber+' | Adam AI Electronics | אסמכתה AAI-'+$('קבלת קלט מתהליך מורשה').first().json.document.InvoiceId) : (($('קבלת קלט מתהליך מורשה').first().json.document.InvoiceId.startsWith('TEST-')?'[בדיקת מערכת] ':'')+($('קבלת קלט מתהליך מורשה').first().json.document.PaidOrder?'חשבונית מס/קבלה':'מסמך')+' '+$('קבלת קלט מתהליך מורשה').first().json.document.InvoiceNumber+($('קבלת קלט מתהליך מורשה').first().json.document.OrderNumber?' · מספר הזמנה '+String($('קבלת קלט מתהליך מורשה').first().json.document.OrderNumber).replace(/[^A-Za-z0-9-]/g,''):'')+' | Adam AI Electronics | אסמכתה AAI-'+$('קבלת קלט מתהליך מורשה').first().json.document.InvoiceId) }}",
             "marker": "={{ 'AAI-'+$('קבלת קלט מתהליך מורשה').first().json.document.InvoiceId }}"
           },
           "schema": [
@@ -179,13 +179,14 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        240,
-        20
+        50,
+        45
       ],
       "parameters": {
-        "content": "## ERP • בירור חשבונית בנשלחו\nקורא את כל מועמדי האסמכתה ומאמת נושא ונמען מדויקים לפני שמירת messageId. תשובות באותו שרשור אינן גורמות לכפילות או לחסימת שחזור תקין. אין שליחה.",
-        "width": 1580,
-        "height": 200
+        "color": 5,
+        "content": "## איתור משלוח לפי סוג המסמך\nמחפש לפי הנמען והנושא המדויק של אישור ההזמנה או החשבונית. מתעד רק התאמה יחידה.",
+        "width": 1450,
+        "height": 178
       }
     }
   ],

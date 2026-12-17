@@ -102,15 +102,24 @@
         "workflowId": {
           "__rl": true,
           "mode": "id",
-          "value": "schoolInvoiceCust01"
+          "value": "schoolApiFind0001"
         },
         "mode": "each",
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
+            "table": "Customers",
             "businessId": "={{ $json.invoice.fields.CustomerId }}"
           },
           "schema": [
+            {
+              "id": "table",
+              "displayName": "table",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
             {
               "id": "businessId",
               "displayName": "businessId",
@@ -140,15 +149,24 @@
         "workflowId": {
           "__rl": true,
           "mode": "id",
-          "value": "schoolInvoiceOrder1"
+          "value": "schoolApiFind0001"
         },
         "mode": "each",
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
+            "table": "Orders",
             "businessId": "={{ $('השלמת תאריך ומס בלי לשנות סכום קיים').first().json.invoice.fields.OrderId ?? '' }}"
           },
           "schema": [
+            {
+              "id": "table",
+              "displayName": "table",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
             {
               "id": "businessId",
               "displayName": "businessId",
@@ -217,13 +235,14 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        240,
-        20
+        50,
+        45
       ],
       "parameters": {
-        "content": "## ERP • קריאת מקורות ופרטי מס לחשבונית\nתמונת חשבונית טרייה, לקוח והזמנה. סכומים קיימים נשמרים לבדיקה ולא מתוקנים בשקט. רק ערכים חסרים נגזרים באגורות; מחיר ברוטו קיים אינו מקבל מע״מ נוסף. new/validated/error מיוצגים queued בזיכרון עד מעבר האימות; המעבד האוטומטי אינו מנסה שוב error ללא בקשה ידנית.",
-        "width": 580,
-        "height": 200
+        "color": 5,
+        "content": "## קריאת מקורות ופרטי מס לחשבונית\nקורא חשבונית ומצליב לקוח והזמנה לפי מזהים עסקיים בעזרת מנגנון החיפוש המשותף.",
+        "width": 1680,
+        "height": 178
       }
     }
   ],

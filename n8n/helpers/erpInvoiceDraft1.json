@@ -1,5 +1,5 @@
 {
-  "name": "ERP • שחזור טיוטת החשבונית",
+  "name": "ERP • טיוטת אישור הזמנה או חשבונית",
   "nodes": [
     {
       "id": "e250d737-82b2-5714-8405-2123bc59d390",
@@ -8,7 +8,7 @@
       "typeVersion": 1.3,
       "position": [
         240,
-        300
+        350
       ],
       "parameters": {
         "inputSource": "workflowInputs",
@@ -37,7 +37,7 @@
       "typeVersion": 1.1,
       "position": [
         500,
-        300
+        350
       ],
       "parameters": {
         "resource": "row",
@@ -62,43 +62,74 @@
       }
     },
     {
-      "id": "4b151d49-3937-58e1-ad48-e1fdccf9d552",
-      "name": "יש כבר טיוטה שמורה",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.4,
+      "id": "bb8d8592-d9ae-50ee-a825-20eec43fdb23",
+      "name": "טיוטה שמורה או יצירה לפי סוג המסמך",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
       "position": [
         760,
-        300
+        350
       ],
       "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict"
-          },
-          "combinator": "and",
-          "conditions": [
+        "rules": {
+          "values": [
             {
-              "leftValue": "={{ typeof $json.gmailDraftId==='string' && $json.gmailDraftId.length>0 }}",
-              "rightValue": true,
-              "operator": {
-                "type": "boolean",
-                "operation": "true"
+              "outputKey": "הזמנה",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ !(typeof $json.gmailDraftId==='string' && $json.gmailDraftId.length>0) && $('קבלת קלט מתהליך מורשה').first().json.document.mailKind==='order' }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "חשבונית",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ !(typeof $json.gmailDraftId==='string' && $json.gmailDraftId.length>0) && $('קבלת קלט מתהליך מורשה').first().json.document.mailKind!=='order' }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true"
+                    }
+                  }
+                ]
               }
             }
           ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
         }
       }
     },
     {
-      "id": "3107912f-687c-5cb7-b546-45d716fcc062",
-      "name": "יצירת טיוטה רק כשאין מזהה שמור",
+      "id": "cf4c504e-b047-5aa6-9e99-e88f4ff16c0e",
+      "name": "יצירת טיוטת מסמך",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        1020,
-        300
+        1060,
+        350
       ],
       "parameters": {
         "source": "database",
@@ -153,8 +184,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        1280,
-        300
+        1360,
+        350
       ],
       "parameters": {
         "resource": "row",
@@ -184,8 +215,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        1540,
-        300
+        1620,
+        350
       ],
       "parameters": {
         "mode": "manual",
@@ -214,18 +245,75 @@
       }
     },
     {
+      "id": "e56768f1-a007-56d3-9010-f4d2ee7689d5",
+      "name": "יצירת טיוטת אישור הזמנה",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1060,
+        90
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolOrderDraftN1"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "document": "={{ $('קבלת קלט מתהליך מורשה').first().json.document }}",
+            "job": "={{ $json }}",
+            "leaseOwner": "={{ $('קבלת קלט מתהליך מורשה').first().json.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "document",
+              "displayName": "document",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "job",
+              "displayName": "job",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
       "id": "f7da5be9-46a8-5a16-9317-224cb575297a",
       "name": "הסבר תהליך",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        240,
-        20
+        50,
+        -165
       ],
       "parameters": {
-        "content": "## ERP • שחזור טיוטת החשבונית\nמזהה gmailDraftId נשאר קבוע בכל ניסיון חוזר. אם נוצרה טיוטה במקביל, קוראים את הבחירה שנשמרה ב־DataTable ולא את המזהה המקומי של ההרצה. אין שליחה בשלב הזה.",
-        "width": 580,
-        "height": 200
+        "color": 5,
+        "content": "## טיוטת אישור הזמנה או חשבונית\nמקבל מסמך ומצב משלוח. אם נשמרה טיוטה משתמשים בה שוב. אחרת יוצרים טיוטה לפי סוג המסמך וקוראים את המזהה השמור.",
+        "width": 1760,
+        "height": 178
       }
     }
   ],
@@ -245,32 +333,39 @@
       "main": [
         [
           {
-            "node": "יש כבר טיוטה שמורה",
+            "node": "טיוטה שמורה או יצירה לפי סוג המסמך",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "יש כבר טיוטה שמורה": {
+    "טיוטה שמורה או יצירה לפי סוג המסמך": {
       "main": [
         [
           {
-            "node": "קריאה חוזרת לפני שליחת אותה טיוטה",
+            "node": "יצירת טיוטת אישור הזמנה",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "יצירת טיוטה רק כשאין מזהה שמור",
+            "node": "יצירת טיוטת מסמך",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "קריאה חוזרת לפני שליחת אותה טיוטה",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "יצירת טיוטה רק כשאין מזהה שמור": {
+    "יצירת טיוטת מסמך": {
       "main": [
         [
           {
@@ -286,6 +381,17 @@
         [
           {
             "node": "החזרת טיוטה קיימת או חדשה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "יצירת טיוטת אישור הזמנה": {
+      "main": [
+        [
+          {
+            "node": "קריאה חוזרת לפני שליחת אותה טיוטה",
             "type": "main",
             "index": 0
           }

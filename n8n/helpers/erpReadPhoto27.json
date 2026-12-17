@@ -101,6 +101,22 @@
           ]
         }
       }
+    },
+    {
+      "id": "34beaafd-c68b-58dc-9758-471a4aa0f425",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "name": "הסבר התהליך",
+      "parameters": {
+        "color": 5,
+        "content": "## קריאת צילום חשבונית • OpenAI\nמקבל מזהה קובץ מטלגרם. קורא את פרטי המסמך ומסנן את התוצאה לפני אימות מול הרשומות.",
+        "width": 1450,
+        "height": 178
+      },
+      "position": [
+        50,
+        45
+      ]
     }
   ],
   "connections": {

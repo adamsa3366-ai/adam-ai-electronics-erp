@@ -200,13 +200,13 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        240,
-        20
+        50,
+        -115
       ],
       "parameters": {
         "content": "## ERP • סיום עבודה בלי איפוס מספור\nרק אחרי קובץ, מייל ועדכון החשבונית. מנקה inFlight של אותו מסמך ובעל נעילה בלבד; lastNumber נשמר. חריגה בנעילה מסומנת cleanupDeferred ואינה משחררת בעל נעילה אחר. אין משלוח נוסף.",
-        "width": 1580,
-        "height": 200
+        "width": 1450,
+        "height": 178
       }
     },
     {

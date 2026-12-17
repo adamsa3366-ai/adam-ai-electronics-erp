@@ -47,7 +47,15 @@ def visit(key):
 for key in entries:
     visit(key)
 assert seen==set(flows) and len(agents)==4
-assert len(flows)==144
+assert len(flows)==134
+assert Counter(x['folder'][:2] for x in index)==dict(zip(["01","02","03","04","05","06"],[10,17,29,18,38,22]))
+assert {x['id'] for x in index if x['folder'].startswith('01')}==set(entries)
+for flow in flows.values():
+    nodes=flow["nodes"]
+    assert len({n["id"] for n in nodes})==len(nodes)
+    assert sum(n["type"].endswith(".stickyNote") for n in nodes)==1
+    assert all(any("א"<=c<="ת" for c in n["name"]) for n in nodes if not n["type"].endswith(".stickyNote"))
+assert sum(len(w["nodes"])-1 for w in flows.values())==808
 assert len(list((root / "n8n/screenshots").glob("*.png")))==len(flows)
 assert len(list((root / "n8n").glob("*/*.json")))==len(flows)
 for item in index:

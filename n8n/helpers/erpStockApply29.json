@@ -162,6 +162,22 @@
         "errorType": "errorMessage",
         "errorMessage": "INVENTORY_LOCK_OR_FIELDS_INVALID"
       }
+    },
+    {
+      "id": "3a5f0b76-41fa-510d-aa07-dee109dd4552",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "name": "הסבר התהליך",
+      "parameters": {
+        "color": 5,
+        "content": "## עדכון יתרה וזמינות תחת נעילה\nמקבל שינויי מלאי. בודק הרשאת כתיבה ושומר יתרה וכמות שנוכתה יחד בקבוצות של עד עשרה מוצרים.",
+        "width": 1450,
+        "height": 178
+      },
+      "position": [
+        50,
+        45
+      ]
     }
   ],
   "connections": {

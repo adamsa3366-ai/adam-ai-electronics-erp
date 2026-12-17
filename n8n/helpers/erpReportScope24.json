@@ -202,6 +202,22 @@
           ]
         }
       }
+    },
+    {
+      "id": "55cce6ca-5d6e-5d58-91b2-ea492e83388e",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "name": "הסבר התהליך",
+      "parameters": {
+        "color": 5,
+        "content": "## WF9 • בדיקת בעלים ודוח אורחים נפרד\nבודק את זהות המשתמש בטלגרם. הדוח המלא זמין לבעלים מאומתים בלבד. אורחים מקבלים סיכום מוגבל.",
+        "width": 1450,
+        "height": 178
+      },
+      "position": [
+        50,
+        -145
+      ]
     }
   ],
   "connections": {

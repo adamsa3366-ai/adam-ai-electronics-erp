@@ -170,13 +170,13 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        240,
-        20
+        50,
+        -155
       ],
       "parameters": {
         "content": "## ERP • שחזור אישור הזמנה שנשלח\nלא מגדיל Version כשההזמנה כבר כוללת messageId. אם שליחה הושלמה אך לא נשמרה בהזמנה, checkpoint Gmail משחזר את אותה הודעה לפני עדכון הרשומה.",
-        "width": 1580,
-        "height": 200
+        "width": 1450,
+        "height": 178
       }
     },
     {

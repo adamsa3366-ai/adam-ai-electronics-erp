@@ -286,6 +286,22 @@
           "waitForSubWorkflow": true
         }
       }
+    },
+    {
+      "id": "be8db521-d65f-55f7-b0fa-90678e4a54f7",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "name": "הסבר התהליך",
+      "parameters": {
+        "color": 5,
+        "content": "## שירות לקוחות • קריאת חשבונית או שאלה\nמנתב הודעה פרטית עם צילום לקריאת חשבונית גם ללא כיתוב. שאלת טקסט עוברת לסוכן השירות.",
+        "width": 1520,
+        "height": 178
+      },
+      "position": [
+        50,
+        -155
+      ]
     }
   ],
   "connections": {

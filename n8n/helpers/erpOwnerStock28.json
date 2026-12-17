@@ -228,6 +228,22 @@
           "waitForSubWorkflow": true
         }
       }
+    },
+    {
+      "id": "167358aa-d35d-51bb-a3d9-dfed04f05d3c",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "name": "הסבר התהליך",
+      "parameters": {
+        "color": 5,
+        "content": "## בדיקת מלאי לפי מכירות או דוח לתקופה\nמנתב את שאלת המנהל לבדיקת מלאי או לדוח העסקאות לפי נושא הפנייה.",
+        "width": 1540,
+        "height": 178
+      },
+      "position": [
+        50,
+        -135
+      ]
     }
   ],
   "connections": {

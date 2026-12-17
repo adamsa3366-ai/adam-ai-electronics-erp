@@ -8,7 +8,7 @@
       "typeVersion": 1.3,
       "position": [
         240,
-        300
+        340
       ],
       "parameters": {
         "inputSource": "workflowInputs",
@@ -29,7 +29,7 @@
       "typeVersion": 2.4,
       "position": [
         500,
-        300
+        340
       ],
       "parameters": {
         "conditions": {
@@ -59,7 +59,7 @@
       "typeVersion": 1.3,
       "position": [
         760,
-        300
+        210
       ],
       "parameters": {
         "source": "database",
@@ -96,8 +96,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        1020,
-        300
+        760,
+        560
       ],
       "parameters": {
         "source": "database",
@@ -129,20 +129,50 @@
       }
     },
     {
-      "id": "a82b08a1-0f0e-5298-b8f7-6267c155ff7f",
-      "name": "השלמת תשלום ומשלוח דמו אם התבקשו",
+      "id": "50b9797b-d9e7-52c1-bdcd-fb1f01eb73d0",
+      "name": "בקשת קופת דמו והזמנה נשמרה",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1020,
+        210
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok===true && Boolean($('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Checkout) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e9b03f84-666c-5033-b911-2281615aab5d",
+      "name": "השלמת אותה עסקת דמו ללא נעילה שנייה",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        0,
-        0
+        1290,
+        80
       ],
       "parameters": {
         "source": "database",
         "workflowId": {
           "__rl": true,
           "mode": "id",
-          "value": "schoolDemoDispatch1"
+          "value": "schoolDemoComplete1"
         },
         "mode": "each",
         "workflowInputs": {
@@ -176,18 +206,34 @@
       }
     },
     {
+      "id": "992b06b2-6e44-5edc-b81f-1194eeb3e7ca",
+      "name": "החזרת תוצאת הטיוטה כמות שהיא",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1290,
+        340
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify($json) }}",
+        "options": {}
+      }
+    },
+    {
       "id": "a82e60ba-6f4e-5b3e-919d-7e9d37ee3c40",
       "name": "הסבר תהליך",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        240,
-        20
+        50,
+        -175
       ],
       "parameters": {
-        "content": "## ERP • ניהול טיוטת הזמנה ואישור עסקה\nטיוטה new נוצרת מהקטלוג; אישור העסקה הוא פעולה נפרדת עם expectedVersion. כל שדות הכסף נשארים בשרת. החשבונית נוצרת אוטומטית באישור ונכנסת לתור ללא סימון תקבול.",
-        "width": 580,
-        "height": 200
+        "color": 5,
+        "content": "## ניהול טיוטת הזמנה ואישור עסקה\nמנתב בקשות ליצירה או לעדכון הזמנה. הקופה ממשיכה להשלמת עסקה רק אחרי שמירת ההזמנה.",
+        "width": 1450,
+        "height": 178
       }
     }
   ],
@@ -225,7 +271,25 @@
       "main": [
         [
           {
-            "node": "השלמת תשלום ומשלוח דמו אם התבקשו",
+            "node": "בקשת קופת דמו והזמנה נשמרה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בקשת קופת דמו והזמנה נשמרה": {
+      "main": [
+        [
+          {
+            "node": "השלמת אותה עסקת דמו ללא נעילה שנייה",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "החזרת תוצאת הטיוטה כמות שהיא",
             "type": "main",
             "index": 0
           }

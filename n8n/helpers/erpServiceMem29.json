@@ -237,6 +237,22 @@
           ]
         }
       }
+    },
+    {
+      "id": "9124ab9e-ea61-5fbd-bde3-ada5bef320d2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "name": "הסבר התהליך",
+      "parameters": {
+        "color": 5,
+        "content": "## זיכרון הזמנה לפי שיחה פרטית\nשומר מספר הזמנה מאומת ליממה בשיחה פרטית. שאלת המשך נבדקת מול הנתונים העדכניים.",
+        "width": 1680,
+        "height": 178
+      },
+      "position": [
+        50,
+        -125
+      ]
     }
   ],
   "connections": {

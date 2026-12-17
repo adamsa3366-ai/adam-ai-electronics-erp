@@ -218,6 +218,22 @@
           "waitForSubWorkflow": true
         }
       }
+    },
+    {
+      "id": "c16d895b-2864-544c-aadb-28770fc4fd65",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "name": "הסבר התהליך",
+      "parameters": {
+        "color": 5,
+        "content": "## שירות לקוחות • איתור מצב הזמנה או מענה הסוכן\nמאמת מספר הזמנה ובודק סטטוס משלוח. מעביר שאלות כלליות על המוצרים והמדיניות לסוכן השירות.",
+        "width": 1530,
+        "height": 178
+      },
+      "position": [
+        50,
+        -125
+      ]
     }
   ],
   "connections": {

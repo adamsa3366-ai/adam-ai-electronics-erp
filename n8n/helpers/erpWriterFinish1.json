@@ -27,40 +27,68 @@
       }
     },
     {
-      "id": "fba421c0-6d2f-56d9-99b7-ac63412a5214",
-      "name": "שחרור רק של הנעילה שלנו",
-      "type": "n8n-nodes-base.executeWorkflow",
-      "typeVersion": 1.3,
+      "id": "3fcf06c5-7046-5774-9697-e6a43fffafe0",
+      "name": "שחרור רק לבעל הנעילה",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
       "position": [
         500,
         300
       ],
       "parameters": {
-        "source": "database",
-        "workflowId": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
           "__rl": true,
           "mode": "id",
-          "value": "schoolRelease000001"
+          "value": "REPLACE_ERP_OPERATIONS_LOCKS"
         },
-        "mode": "each",
-        "workflowInputs": {
-          "mappingMode": "defineBelow",
-          "value": {
-            "leaseOwner": "={{ $json.leaseOwner }}"
-          },
-          "schema": [
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
             {
-              "id": "leaseOwner",
-              "displayName": "leaseOwner",
-              "type": "string",
-              "required": true,
-              "defaultMatch": false,
-              "canBeUsedToMatch": true
+              "keyName": "lockKey",
+              "condition": "eq",
+              "keyValue": "erp-single-writer"
+            },
+            {
+              "keyName": "leaseOwner",
+              "condition": "eq",
+              "keyValue": "={{ $json.leaseOwner }}"
             }
           ]
         },
-        "options": {
-          "waitForSubWorkflow": true
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "leaseOwner": "",
+            "leaseUntil": "1970-01-01T00:00:00.000Z"
+          }
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "36351cff-96d3-58de-b7dd-8250ccf0805c",
+      "name": "החזרת תוצאת שחרור",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "released",
+              "name": "released",
+              "type": "boolean",
+              "value": "={{ Boolean($json.id) && $json.leaseOwner === '' }}"
+            }
+          ]
         }
       }
     },
@@ -70,7 +98,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        760,
+        1020,
         300
       ],
       "parameters": {
@@ -105,13 +133,14 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        240,
-        20
+        50,
+        45
       ],
       "parameters": {
-        "content": "## ERP • שחרור נעילה והחזרת תוצאה\nמסיים הצלחה או כשל מובנה בלי לשחרר כותב אחר. אינו מתיר false success כשהשחרור לא אושר. קריסת תהליך לפני סוף המסלול נשענת על תוקף הנעילה ועל checkpoints.",
-        "width": 580,
-        "height": 200
+        "color": 5,
+        "content": "## שחרור נעילה והחזרת תוצאה\nמקבל בעל נעילה ותוצאה. משחרר רק את הנעילה התואמת ומחזיר את תוצאת הפעולה ואת מצב השחרור.",
+        "width": 1450,
+        "height": 178
       }
     }
   ],
@@ -120,14 +149,25 @@
       "main": [
         [
           {
-            "node": "שחרור רק של הנעילה שלנו",
+            "node": "שחרור רק לבעל הנעילה",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "שחרור רק של הנעילה שלנו": {
+    "שחרור רק לבעל הנעילה": {
+      "main": [
+        [
+          {
+            "node": "החזרת תוצאת שחרור",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "החזרת תוצאת שחרור": {
       "main": [
         [
           {

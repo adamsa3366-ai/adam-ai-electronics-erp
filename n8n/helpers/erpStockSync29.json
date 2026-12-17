@@ -211,6 +211,22 @@
           "waitForSubWorkflow": true
         }
       }
+    },
+    {
+      "id": "d3aaf61e-6a61-52da-bbf5-f672eac1c672",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "name": "הסבר התהליך",
+      "parameters": {
+        "color": 5,
+        "content": "## התאמת מלאי לעסקאות ולביטולים\nמשווה כמויות בהזמנות פעילות לניכויים שכבר נרשמו. מעדכן רק את ההפרש בעקבות מכירה או ביטול.",
+        "width": 1630,
+        "height": 178
+      },
+      "position": [
+        50,
+        45
+      ]
     }
   ],
   "connections": {

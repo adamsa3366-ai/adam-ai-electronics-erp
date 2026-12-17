@@ -157,6 +157,22 @@
         "options": {}
       },
       "executeOnce": true
+    },
+    {
+      "id": "5658514c-86b7-5a6c-82da-e3d65783c281",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "name": "הסבר התהליך",
+      "parameters": {
+        "color": 5,
+        "content": "## אישור תשלום וסנכרון מלאי\nמקבל הזמנה לתשלום ומפעיל התאמת מלאי אחרי אישור מוצלח, לפני המשך הפקת המסמך.",
+        "width": 1450,
+        "height": 178
+      },
+      "position": [
+        50,
+        45
+      ]
     }
   ],
   "connections": {

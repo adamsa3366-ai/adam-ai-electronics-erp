@@ -154,13 +154,13 @@
         "workflowId": {
           "__rl": true,
           "mode": "id",
-          "value": "schoolOrderEmail01"
+          "value": "schoolInvoiceEmail1"
         },
         "mode": "each",
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
-            "document": "={{ $json.document }}",
+            "document": "={{ ({...$json.document,mailKind:'order'}) }}",
             "job": "={{ $json.job }}",
             "leaseOwner": "={{ $json.leaseOwner }}"
           },
@@ -311,13 +311,14 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        240,
-        20
+        50,
+        45
       ],
       "parameters": {
-        "content": "## ERP • אישור הזמנה בדואר עם נקודת שחזור\nנמען כבר אומת לכתובת הבעלים. HTML נמלט, ללא פרטי כרטיס. ORDERCONF אינו מספור חשבונית ואינו מפעיל תור הפקה. יומן טיוטות תפעולי עם אותה מדיניות התאוששות של Gmail. business messageId נשמר רק אחרי אישור שליחה. תשלום דמו ומשלוח פיקטיבי מסומנים בכותרת ובגוף.",
-        "width": 1580,
-        "height": 200
+        "color": 5,
+        "content": "## אישור הזמנה בדואר עם נקודת שחזור\nמכין אישור הזמנה ומסמן את סוג המסמך לפני המשלוח המשותף. שומר את תוצאת המשלוח בהזמנה.",
+        "width": 1940,
+        "height": 178
       }
     }
   ],
