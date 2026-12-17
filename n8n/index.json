@@ -4,7 +4,8 @@
     "file": "n8n/main/WF1.json",
     "calls": [
       "schoolInvoiceQueueW"
-    ]
+    ],
+    "screenshot": "WF1"
   },
   {
     "id": "schoolWF8",
@@ -12,28 +13,33 @@
     "calls": [
       "schoolAcquire000001",
       "schoolInvoiceSelect",
-      "schoolWriterFinish1"
-    ]
+      "schoolWriterFinish1",
+      "schoolStockSync29"
+    ],
+    "screenshot": "WF8"
   },
   {
     "id": "schoolWF5",
     "file": "n8n/main/WF5.json",
     "calls": [
-      "schoolServiceAgent",
+      "schoolServiceMem29",
       "schoolServicePhoto1"
-    ]
+    ],
+    "screenshot": "WF5"
   },
   {
     "id": "schoolWF9",
     "file": "n8n/main/WF9.json",
     "calls": [
-      "schoolManagerReport"
-    ]
+      "schoolReportScope24"
+    ],
+    "screenshot": "WF9"
   },
   {
     "id": "schoolAcquire000001",
     "file": "n8n/helpers/erpAcquire000001.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpAcquire000001"
   },
   {
     "id": "schoolApiAutoInv01",
@@ -42,14 +48,16 @@
       "schoolApiWriteGuard",
       "schoolApiWriteMeta",
       "schoolApiInvoices01"
-    ]
+    ],
+    "screenshot": "erpApiAutoInv01"
   },
   {
     "id": "schoolApiChat00001",
     "file": "n8n/helpers/erpApiChat00001.json",
     "calls": [
       "schoolServiceAgent"
-    ]
+    ],
+    "screenshot": "erpApiChat00001"
   },
   {
     "id": "schoolApiDashboard",
@@ -60,22 +68,26 @@
       "schoolApiDataset01",
       "schoolApiDataset01",
       "schoolApiDataset01"
-    ]
+    ],
+    "screenshot": "erpApiDashboard"
   },
   {
     "id": "schoolApiDataset01",
     "file": "n8n/helpers/erpApiDataset01.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpApiDataset01"
   },
   {
     "id": "schoolApiFind0001",
     "file": "n8n/helpers/erpApiFind0001.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpApiFind0001"
   },
   {
     "id": "schoolApiGuard0001",
     "file": "n8n/helpers/erpApiGuard0001.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpApiGuard0001"
   },
   {
     "id": "schoolApiInvPlan001",
@@ -83,21 +95,24 @@
     "calls": [
       "schoolApiFind0001",
       "schoolApiFind0001"
-    ]
+    ],
+    "screenshot": "erpApiInvPlan001"
   },
   {
     "id": "schoolApiInvQueue01",
     "file": "n8n/helpers/erpApiInvQueue01.json",
     "calls": [
       "schoolInvoiceQueue01"
-    ]
+    ],
+    "screenshot": "erpApiInvQueue01"
   },
   {
     "id": "schoolApiInvSaved01",
     "file": "n8n/helpers/erpApiInvSaved01.json",
     "calls": [
       "schoolApiInvQueue01"
-    ]
+    ],
+    "screenshot": "erpApiInvSaved01"
   },
   {
     "id": "schoolApiInvoiceNew",
@@ -106,14 +121,16 @@
       "schoolApiInvPlan001",
       "schoolApiPersist01",
       "schoolApiInvSaved01"
-    ]
+    ],
+    "screenshot": "erpApiInvoiceNew"
   },
   {
     "id": "schoolApiInvoiceOld",
     "file": "n8n/helpers/erpApiInvoiceOld.json",
     "calls": [
       "schoolApiInvQueue01"
-    ]
+    ],
+    "screenshot": "erpApiInvoiceOld"
   },
   {
     "id": "schoolApiInvoices01",
@@ -122,14 +139,16 @@
       "schoolApiFind0001",
       "schoolApiInvoiceNew",
       "schoolApiInvoiceOld"
-    ]
+    ],
+    "screenshot": "erpApiInvoices01"
   },
   {
     "id": "schoolApiOrderAfter",
     "file": "n8n/helpers/erpApiOrderAfter.json",
     "calls": [
       "schoolApiAutoInv01"
-    ]
+    ],
+    "screenshot": "erpApiOrderAfter"
   },
   {
     "id": "schoolApiOrderAgain",
@@ -137,7 +156,8 @@
     "calls": [
       "schoolApiWriteMeta",
       "schoolApiFind0001"
-    ]
+    ],
+    "screenshot": "erpApiOrderAgain"
   },
   {
     "id": "schoolApiOrderCheck",
@@ -145,7 +165,8 @@
     "calls": [
       "schoolApiFind0001",
       "schoolApiDataset01"
-    ]
+    ],
+    "screenshot": "erpApiOrderCheck"
   },
   {
     "id": "schoolApiOrderEdit1",
@@ -155,14 +176,16 @@
       "schoolApiOrderEditP",
       "schoolApiPersist01",
       "schoolApiOrderAfter"
-    ]
+    ],
+    "screenshot": "erpApiOrderEdit1"
   },
   {
     "id": "schoolApiOrderEditP",
     "file": "n8n/helpers/erpApiOrderEditP.json",
     "calls": [
       "schoolApiOrderCheck"
-    ]
+    ],
+    "screenshot": "erpApiOrderEditP"
   },
   {
     "id": "schoolApiOrderMake1",
@@ -170,7 +193,8 @@
     "calls": [
       "schoolApiFind0001",
       "schoolApiOrderNew01"
-    ]
+    ],
+    "screenshot": "erpApiOrderMake1"
   },
   {
     "id": "schoolApiOrderNew01",
@@ -178,15 +202,18 @@
     "calls": [
       "schoolApiOrderPlan1",
       "schoolApiPersist01"
-    ]
+    ],
+    "screenshot": "erpApiOrderNew01"
   },
   {
     "id": "schoolApiOrderPlan1",
     "file": "n8n/helpers/erpApiOrderPlan1.json",
     "calls": [
       "schoolApiFind0001",
+      "schoolApiDataset01",
       "schoolApiDataset01"
-    ]
+    ],
+    "screenshot": "erpApiOrderPlan1"
   },
   {
     "id": "schoolApiOrders0001",
@@ -195,12 +222,14 @@
       "schoolApiOrderMake1",
       "schoolApiOrderEdit1",
       "schoolDemoDispatch1"
-    ]
+    ],
+    "screenshot": "erpApiOrders0001"
   },
   {
     "id": "schoolApiPersist01",
     "file": "n8n/helpers/erpApiPersist01.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpApiPersist01"
   },
   {
     "id": "schoolApiReadRoute",
@@ -208,19 +237,22 @@
     "calls": [
       "schoolApiDashboard",
       "schoolApiRecords01"
-    ]
+    ],
+    "screenshot": "erpApiReadRoute"
   },
   {
     "id": "schoolApiRecords01",
     "file": "n8n/helpers/erpApiRecords01.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpApiRecords01"
   },
   {
     "id": "schoolApiReplayData1",
     "file": "n8n/helpers/erpApiReplayData1.json",
     "calls": [
       "schoolApiOrderAgain"
-    ]
+    ],
+    "screenshot": "erpApiReplayData1"
   },
   {
     "id": "schoolApiRouter001",
@@ -230,7 +262,8 @@
       "schoolApiReadRoute",
       "schoolApiChat00001",
       "schoolApiWriter0001"
-    ]
+    ],
+    "screenshot": "erpApiRouter001"
   },
   {
     "id": "schoolApiSimple0001",
@@ -239,14 +272,16 @@
       "schoolApiFind0001",
       "schoolApiSimplePlan",
       "schoolApiPersist01"
-    ]
+    ],
+    "screenshot": "erpApiSimple0001"
   },
   {
     "id": "schoolApiSimplePlan",
     "file": "n8n/helpers/erpApiSimplePlan.json",
     "calls": [
       "schoolApiFind0001"
-    ]
+    ],
+    "screenshot": "erpApiSimplePlan"
   },
   {
     "id": "schoolApiWriteAgain",
@@ -254,7 +289,8 @@
     "calls": [
       "schoolApiFind0001",
       "schoolApiReplayData1"
-    ]
+    ],
+    "screenshot": "erpApiWriteAgain"
   },
   {
     "id": "schoolApiWriteCheck",
@@ -264,17 +300,20 @@
       "schoolApiWriteMeta",
       "schoolApiWriteLog1",
       "schoolApiWriteMaster"
-    ]
+    ],
+    "screenshot": "erpApiWriteCheck"
   },
   {
     "id": "schoolApiWriteDone1",
     "file": "n8n/helpers/erpApiWriteDone1.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpApiWriteDone1"
   },
   {
     "id": "schoolApiWriteGuard",
     "file": "n8n/helpers/erpApiWriteGuard.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpApiWriteGuard"
   },
   {
     "id": "schoolApiWriteKind1",
@@ -283,12 +322,14 @@
       "schoolApiSimple0001",
       "schoolApiOrders0001",
       "schoolApiInvoices01"
-    ]
+    ],
+    "screenshot": "erpApiWriteKind1"
   },
   {
     "id": "schoolApiWriteLog1",
     "file": "n8n/helpers/erpApiWriteLog1.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpApiWriteLog1"
   },
   {
     "id": "schoolApiWriteMaster",
@@ -297,12 +338,14 @@
       "schoolApiWriteAgain",
       "schoolApiWriteKind1",
       "schoolApiWriteDone1"
-    ]
+    ],
+    "screenshot": "erpApiWriteMaster"
   },
   {
     "id": "schoolApiWriteMeta",
     "file": "n8n/helpers/erpApiWriteMeta.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpApiWriteMeta"
   },
   {
     "id": "schoolApiWriter0001",
@@ -311,35 +354,62 @@
       "schoolAcquire000001",
       "schoolApiWriteCheck",
       "schoolWriterFinish1"
-    ]
+    ],
+    "screenshot": "erpApiWriter0001"
   },
   {
     "id": "schoolCatalogRag001",
     "file": "n8n/helpers/erpCatalogRag001.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpCatalogRag001"
+  },
+  {
+    "id": "schoolConv26ce4d1fDispatch",
+    "file": "n8n/helpers/erpConv26ce4d1fDispatch.json",
+    "calls": [
+      "schoolConv26ce4d1fSend"
+    ],
+    "screenshot": "erpConv26ce4d1fDispatch"
+  },
+  {
+    "id": "schoolConv26ce4d1fSend",
+    "file": "n8n/helpers/erpConv26ce4d1fSend.json",
+    "calls": [
+      "schoolConv26ce4d1fText"
+    ],
+    "screenshot": "erpConv26ce4d1fSend"
+  },
+  {
+    "id": "schoolConv26ce4d1fText",
+    "file": "n8n/helpers/erpConv26ce4d1fText.json",
+    "calls": [],
+    "screenshot": "erpConv26ce4d1fText"
   },
   {
     "id": "schoolDemoComplete1",
     "file": "n8n/helpers/erpDemoComplete1.json",
     "calls": [
       "schoolDemoShip0001",
-      "schoolDemoPay0001",
+      "schoolPaidStock29",
       "schoolApiAutoInv01",
       "schoolDemoDeps0001",
       "schoolDemoMailWrap1"
-    ]
+    ],
+    "screenshot": "erpDemoComplete1"
   },
   {
     "id": "schoolDemoDeps0001",
     "file": "n8n/helpers/erpDemoDeps0001.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpDemoDeps0001"
   },
   {
     "id": "schoolDemoDispatch1",
     "file": "n8n/helpers/erpDemoDispatch1.json",
     "calls": [
       "schoolDemoComplete1"
-    ]
+    ],
+    "screenshot": "erpDemoDispatch1"
   },
   {
     "id": "schoolDemoMail0001",
@@ -348,14 +418,17 @@
       "schoolInvoiceJobNew",
       "schoolOrderEmail01",
       "schoolApiPersist01"
-    ]
+    ],
+    "screenshot": "erpDemoMail0001"
   },
   {
     "id": "schoolDemoMailWrap1",
     "file": "n8n/helpers/erpDemoMailWrap1.json",
     "calls": [
-      "schoolDemoMail0001"
-    ]
+      "schoolDemoMail0001",
+      "schoolApiPersist01"
+    ],
+    "screenshot": "erpDemoMailWrap1"
   },
   {
     "id": "schoolDemoPay0001",
@@ -364,7 +437,8 @@
       "schoolApiFind0001",
       "schoolApiOrderCheck",
       "schoolApiPersist01"
-    ]
+    ],
+    "screenshot": "erpDemoPay0001"
   },
   {
     "id": "schoolDemoShip0001",
@@ -372,19 +446,22 @@
     "calls": [
       "schoolApiFind0001",
       "schoolApiPersist01"
-    ]
+    ],
+    "screenshot": "erpDemoShip0001"
   },
   {
     "id": "schoolInvoiceBegin1",
     "file": "n8n/helpers/erpInvoiceBegin1.json",
     "calls": [
       "schoolInvoiceReserve"
-    ]
+    ],
+    "screenshot": "erpInvoiceBegin1"
   },
   {
     "id": "schoolInvoiceCheck1",
     "file": "n8n/helpers/erpInvoiceCheck1.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpInvoiceCheck1"
   },
   {
     "id": "schoolInvoiceContext",
@@ -392,38 +469,44 @@
     "calls": [
       "schoolInvoiceCust01",
       "schoolInvoiceOrder1"
-    ]
+    ],
+    "screenshot": "erpInvoiceContext"
   },
   {
     "id": "schoolInvoiceCust01",
     "file": "n8n/helpers/erpInvoiceCust01.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpInvoiceCust01"
   },
   {
     "id": "schoolInvoiceDigest",
     "file": "n8n/helpers/erpInvoiceDigest.json",
     "calls": [
       "schoolInvoiceHtml01"
-    ]
+    ],
+    "screenshot": "erpInvoiceDigest"
   },
   {
     "id": "schoolInvoiceDone01",
     "file": "n8n/helpers/erpInvoiceDone01.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpInvoiceDone01"
   },
   {
     "id": "schoolInvoiceDraft1",
     "file": "n8n/helpers/erpInvoiceDraft1.json",
     "calls": [
       "schoolInvoiceDraftN"
-    ]
+    ],
+    "screenshot": "erpInvoiceDraft1"
   },
   {
     "id": "schoolInvoiceDraftN",
     "file": "n8n/helpers/erpInvoiceDraftN.json",
     "calls": [
       "schoolInvoiceHtml01"
-    ]
+    ],
+    "screenshot": "erpInvoiceDraftN"
   },
   {
     "id": "schoolInvoiceDrive1",
@@ -432,7 +515,8 @@
       "schoolInvoiceFileId",
       "schoolInvoiceFileNew",
       "schoolInvoiceUpload1"
-    ]
+    ],
+    "screenshot": "erpInvoiceDrive1"
   },
   {
     "id": "schoolInvoiceEmail1",
@@ -440,46 +524,54 @@
     "calls": [
       "schoolInvoiceDraft1",
       "schoolInvoiceSend01"
-    ]
+    ],
+    "screenshot": "erpInvoiceEmail1"
   },
   {
     "id": "schoolInvoiceError1",
     "file": "n8n/helpers/erpInvoiceError1.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpInvoiceError1"
   },
   {
     "id": "schoolInvoiceFault1",
     "file": "n8n/helpers/erpInvoiceFault1.json",
     "calls": [
       "schoolInvoiceError1"
-    ]
+    ],
+    "screenshot": "erpInvoiceFault1"
   },
   {
     "id": "schoolInvoiceFileId",
     "file": "n8n/helpers/erpInvoiceFileId.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpInvoiceFileId"
   },
   {
     "id": "schoolInvoiceFileNew",
     "file": "n8n/helpers/erpInvoiceFileNew.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpInvoiceFileNew"
   },
   {
     "id": "schoolInvoiceFinal1",
     "file": "n8n/helpers/erpInvoiceFinal1.json",
     "calls": [
       "schoolInvoiceDone01"
-    ]
+    ],
+    "screenshot": "erpInvoiceFinal1"
   },
   {
     "id": "schoolInvoiceHtml01",
     "file": "n8n/helpers/erpInvoiceHtml01.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpInvoiceHtml01"
   },
   {
     "id": "schoolInvoiceJobNew",
     "file": "n8n/helpers/erpInvoiceJobNew.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpInvoiceJobNew"
   },
   {
     "id": "schoolInvoiceNewNum",
@@ -488,22 +580,26 @@
       "schoolInvoiceNums01",
       "schoolInvoicePlan01",
       "schoolInvoiceJobNew"
-    ]
+    ],
+    "screenshot": "erpInvoiceNewNum"
   },
   {
     "id": "schoolInvoiceNums01",
     "file": "n8n/helpers/erpInvoiceNums01.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpInvoiceNums01"
   },
   {
     "id": "schoolInvoiceOrder1",
     "file": "n8n/helpers/erpInvoiceOrder1.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpInvoiceOrder1"
   },
   {
     "id": "schoolInvoicePlan01",
     "file": "n8n/helpers/erpInvoicePlan01.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpInvoicePlan01"
   },
   {
     "id": "schoolInvoiceProcess",
@@ -513,7 +609,8 @@
       "schoolInvoiceQueue01",
       "schoolInvoiceRun001",
       "schoolInvoiceFault1"
-    ]
+    ],
+    "screenshot": "erpInvoiceProcess"
   },
   {
     "id": "schoolInvoiceQueue01",
@@ -521,7 +618,8 @@
     "calls": [
       "schoolInvoiceContext",
       "schoolInvoiceCheck1"
-    ]
+    ],
+    "screenshot": "erpInvoiceQueue01"
   },
   {
     "id": "schoolInvoiceQueueW",
@@ -531,21 +629,32 @@
       "schoolInvoiceQueue01",
       "schoolInvoiceError1",
       "schoolWriterFinish1"
-    ]
+    ],
+    "screenshot": "erpInvoiceQueueW"
   },
   {
     "id": "schoolInvoiceReDone",
     "file": "n8n/helpers/erpInvoiceReDone.json",
     "calls": [
       "schoolInvoiceDone01"
-    ]
+    ],
+    "screenshot": "erpInvoiceReDone"
   },
   {
     "id": "schoolInvoiceReserve",
     "file": "n8n/helpers/erpInvoiceReserve.json",
     "calls": [
       "schoolInvoiceNewNum"
-    ]
+    ],
+    "screenshot": "erpInvoiceReserve"
+  },
+  {
+    "id": "schoolInvoiceRoute1",
+    "file": "n8n/helpers/erpInvoiceRoute1.json",
+    "calls": [
+      "schoolInvoiceEmail1"
+    ],
+    "screenshot": "erpInvoiceRoute1"
   },
   {
     "id": "schoolInvoiceRun001",
@@ -553,32 +662,36 @@
     "calls": [
       "schoolInvoiceBegin1",
       "schoolInvoiceDrive1",
-      "schoolInvoiceEmail1",
+      "schoolInvoiceRoute1",
       "schoolInvoiceFinal1",
       "schoolInvoiceFault1",
       "schoolInvoiceFault1"
-    ]
+    ],
+    "screenshot": "erpInvoiceRun001"
   },
   {
     "id": "schoolInvoiceSelect",
     "file": "n8n/helpers/erpInvoiceSelect.json",
     "calls": [
       "schoolInvoiceProcess"
-    ]
+    ],
+    "screenshot": "erpInvoiceSelect"
   },
   {
     "id": "schoolInvoiceSend01",
     "file": "n8n/helpers/erpInvoiceSend01.json",
     "calls": [
       "schoolInvoiceSentQ1"
-    ]
+    ],
+    "screenshot": "erpInvoiceSend01"
   },
   {
     "id": "schoolInvoiceSentQ1",
     "file": "n8n/helpers/erpInvoiceSentQ1.json",
     "calls": [
       "schoolSentLookup01"
-    ]
+    ],
+    "screenshot": "erpInvoiceSentQ1"
   },
   {
     "id": "schoolInvoiceUpload1",
@@ -586,7 +699,8 @@
     "calls": [
       "schoolInvoiceHtml01",
       "schoolInvoiceDigest"
-    ]
+    ],
+    "screenshot": "erpInvoiceUpload1"
   },
   {
     "id": "schoolKnowledgeTool",
@@ -594,14 +708,16 @@
     "calls": [
       "schoolPolicySearch1",
       "schoolProductLookup"
-    ]
+    ],
+    "screenshot": "erpKnowledgeTool"
   },
   {
     "id": "schoolLeadScan0001",
     "file": "n8n/helpers/erpLeadScan0001.json",
     "calls": [
       "schoolApiPersist01"
-    ]
+    ],
+    "screenshot": "erpLeadScan0001"
   },
   {
     "id": "schoolLeadWriter01",
@@ -610,24 +726,28 @@
       "schoolAcquire000001",
       "schoolLeadScan0001",
       "schoolWriterFinish1"
-    ]
+    ],
+    "screenshot": "erpLeadWriter01"
   },
   {
     "id": "schoolManagerReport",
     "file": "n8n/helpers/erpManagerReport.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpManagerReport"
   },
   {
     "id": "schoolOrderDraft01",
     "file": "n8n/helpers/erpOrderDraft01.json",
     "calls": [
       "schoolOrderDraftN1"
-    ]
+    ],
+    "screenshot": "erpOrderDraft01"
   },
   {
     "id": "schoolOrderDraftN1",
     "file": "n8n/helpers/erpOrderDraftN1.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpOrderDraftN1"
   },
   {
     "id": "schoolOrderEmail01",
@@ -635,38 +755,82 @@
     "calls": [
       "schoolOrderDraft01",
       "schoolOrderSend001"
-    ]
+    ],
+    "screenshot": "erpOrderEmail01"
   },
   {
     "id": "schoolOrderSend001",
     "file": "n8n/helpers/erpOrderSend001.json",
     "calls": [
       "schoolOrderSentQ01"
-    ]
+    ],
+    "screenshot": "erpOrderSend001"
   },
   {
     "id": "schoolOrderSentQ01",
     "file": "n8n/helpers/erpOrderSentQ01.json",
     "calls": [
       "schoolSentLookup01"
-    ]
+    ],
+    "screenshot": "erpOrderSentQ01"
+  },
+  {
+    "id": "schoolOwnerStock28",
+    "file": "n8n/helpers/erpOwnerStock28.json",
+    "calls": [
+      "schoolApiDataset01",
+      "schoolOwnerWindow1"
+    ],
+    "screenshot": "erpOwnerStock28"
+  },
+  {
+    "id": "schoolOwnerWindow1",
+    "file": "n8n/helpers/erpOwnerWindow1.json",
+    "calls": [
+      "schoolManagerReport"
+    ],
+    "screenshot": "erpOwnerWindow1"
+  },
+  {
+    "id": "schoolPaidStock29",
+    "file": "n8n/helpers/erpPaidStock29.json",
+    "calls": [
+      "schoolDemoPay0001",
+      "schoolStockSync29"
+    ],
+    "screenshot": "erpPaidStock29"
+  },
+  {
+    "id": "schoolPhotoMatch26",
+    "file": "n8n/helpers/erpPhotoMatch26.json",
+    "calls": [],
+    "screenshot": "erpPhotoMatch26"
   },
   {
     "id": "schoolPolicySearch1",
     "file": "n8n/helpers/erpPolicySearch1.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpPolicySearch1"
   },
   {
     "id": "schoolProductLookup",
     "file": "n8n/helpers/erpProductLookup.json",
     "calls": [
       "schoolCatalogRag001"
-    ]
+    ],
+    "screenshot": "erpProductLookup"
+  },
+  {
+    "id": "schoolReadPhoto27",
+    "file": "n8n/helpers/erpReadPhoto27.json",
+    "calls": [],
+    "screenshot": "erpReadPhoto27"
   },
   {
     "id": "schoolRelease000001",
     "file": "n8n/helpers/erpRelease000001.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpRelease000001"
   },
   {
     "id": "schoolReplyCore001",
@@ -676,36 +840,43 @@
       "schoolApiFind0001",
       "schoolReplyPlan001",
       "schoolReplySave001"
-    ]
+    ],
+    "screenshot": "erpReplyCore001"
   },
   {
     "id": "schoolReplyInbox01",
     "file": "n8n/helpers/erpReplyInbox01.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpReplyInbox01"
   },
   {
     "id": "schoolReplyLeadSave",
     "file": "n8n/helpers/erpReplyLeadSave.json",
     "calls": [
       "schoolApiPersist01"
-    ]
+    ],
+    "screenshot": "erpReplyLeadSave"
   },
   {
     "id": "schoolReplyMatch01",
     "file": "n8n/helpers/erpReplyMatch01.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpReplyMatch01"
   },
   {
     "id": "schoolReplyPlan001",
     "file": "n8n/helpers/erpReplyPlan001.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpReplyPlan001"
   },
   {
     "id": "schoolReplySave001",
     "file": "n8n/helpers/erpReplySave001.json",
     "calls": [
-      "schoolReplyLeadSave"
-    ]
+      "schoolReplyLeadSave",
+      "schoolConv26ce4d1fDispatch"
+    ],
+    "screenshot": "erpReplySave001"
   },
   {
     "id": "schoolReplyWriter01",
@@ -714,21 +885,32 @@
       "schoolAcquire000001",
       "schoolReplyCore001",
       "schoolWriterFinish1"
-    ]
+    ],
+    "screenshot": "erpReplyWriter01"
+  },
+  {
+    "id": "schoolReportScope24",
+    "file": "n8n/helpers/erpReportScope24.json",
+    "calls": [
+      "schoolOwnerStock28"
+    ],
+    "screenshot": "erpReportScope24"
   },
   {
     "id": "schoolSalesBegin01",
     "file": "n8n/helpers/erpSalesBegin01.json",
     "calls": [
       "schoolSalesLeadFault"
-    ]
+    ],
+    "screenshot": "erpSalesBegin01"
   },
   {
     "id": "schoolSalesConsume",
     "file": "n8n/helpers/erpSalesConsume.json",
     "calls": [
       "schoolSalesSentQ01"
-    ]
+    ],
+    "screenshot": "erpSalesConsume"
   },
   {
     "id": "schoolSalesDone001",
@@ -736,24 +918,28 @@
     "calls": [
       "schoolSalesFinalize",
       "schoolApiFind0001"
-    ]
+    ],
+    "screenshot": "erpSalesDone001"
   },
   {
     "id": "schoolSalesDraft01",
     "file": "n8n/helpers/erpSalesDraft01.json",
     "calls": [
       "schoolSalesAgent"
-    ]
+    ],
+    "screenshot": "erpSalesDraft01"
   },
   {
     "id": "schoolSalesDraftChk",
     "file": "n8n/helpers/erpSalesDraftChk.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpSalesDraftChk"
   },
   {
     "id": "schoolSalesAgent",
     "file": "n8n/agents/SalesAgent.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpSalesDraftNew"
   },
   {
     "id": "schoolSalesFinalize",
@@ -761,7 +947,8 @@
     "calls": [
       "schoolApiFind0001",
       "schoolSalesLeadSave"
-    ]
+    ],
+    "screenshot": "erpSalesFinalize"
   },
   {
     "id": "schoolSalesLeadFault",
@@ -769,26 +956,30 @@
     "calls": [
       "schoolApiFind0001",
       "schoolApiPersist01"
-    ]
+    ],
+    "screenshot": "erpSalesLeadFault"
   },
   {
     "id": "schoolSalesLeadSave",
     "file": "n8n/helpers/erpSalesLeadSave.json",
     "calls": [
       "schoolApiPersist01"
-    ]
+    ],
+    "screenshot": "erpSalesLeadSave"
   },
   {
     "id": "schoolSalesNew0001",
     "file": "n8n/helpers/erpSalesNew0001.json",
     "calls": [
       "schoolSalesReserve"
-    ]
+    ],
+    "screenshot": "erpSalesNew0001"
   },
   {
     "id": "schoolSalesReserve",
     "file": "n8n/helpers/erpSalesReserve.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpSalesReserve"
   },
   {
     "id": "schoolSalesRun001",
@@ -798,7 +989,8 @@
       "schoolSalesDraft01",
       "schoolSalesSend001",
       "schoolSalesDone001"
-    ]
+    ],
+    "screenshot": "erpSalesRun001"
   },
   {
     "id": "schoolSalesSelect1",
@@ -806,7 +998,8 @@
     "calls": [
       "schoolApiFind0001",
       "schoolSalesNew0001"
-    ]
+    ],
+    "screenshot": "erpSalesSelect1"
   },
   {
     "id": "schoolSalesSend001",
@@ -815,21 +1008,24 @@
       "schoolSalesSendGate",
       "schoolSalesDraftChk",
       "schoolSalesConsume"
-    ]
+    ],
+    "screenshot": "erpSalesSend001"
   },
   {
     "id": "schoolSalesSendGate",
     "file": "n8n/helpers/erpSalesSendGate.json",
     "calls": [
       "schoolApiFind0001"
-    ]
+    ],
+    "screenshot": "erpSalesSendGate"
   },
   {
     "id": "schoolSalesSentQ01",
     "file": "n8n/helpers/erpSalesSentQ01.json",
     "calls": [
       "schoolSentLookup01"
-    ]
+    ],
+    "screenshot": "erpSalesSentQ01"
   },
   {
     "id": "schoolSalesStart01",
@@ -837,12 +1033,14 @@
     "calls": [
       "schoolSalesBegin01",
       "schoolSalesSendGate"
-    ]
+    ],
+    "screenshot": "erpSalesStart01"
   },
   {
     "id": "schoolSentList0001",
     "file": "n8n/helpers/erpSentList0001.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpSentList0001"
   },
   {
     "id": "schoolSentLookup01",
@@ -850,31 +1048,78 @@
     "calls": [
       "schoolSentList0001",
       "schoolSentMatch001"
-    ]
+    ],
+    "screenshot": "erpSentLookup01"
   },
   {
     "id": "schoolSentMatch001",
     "file": "n8n/helpers/erpSentMatch001.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpSentMatch001"
   },
   {
     "id": "schoolServiceAgent",
     "file": "n8n/agents/ServiceAgent.json",
     "calls": [
       "schoolKnowledgeTool"
-    ]
+    ],
+    "screenshot": "erpServiceCore01"
+  },
+  {
+    "id": "schoolServiceMem29",
+    "file": "n8n/helpers/erpServiceMem29.json",
+    "calls": [
+      "schoolVisionRoute26"
+    ],
+    "screenshot": "erpServiceMem29"
+  },
+  {
+    "id": "schoolServiceOrder1",
+    "file": "n8n/helpers/erpServiceOrder1.json",
+    "calls": [
+      "schoolServiceAgent"
+    ],
+    "screenshot": "erpServiceOrder1"
   },
   {
     "id": "schoolServicePhoto1",
     "file": "n8n/helpers/erpServicePhoto1.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "erpServicePhoto1"
+  },
+  {
+    "id": "schoolStockApply29",
+    "file": "n8n/helpers/erpStockApply29.json",
+    "calls": [],
+    "screenshot": "erpStockApply29"
+  },
+  {
+    "id": "schoolStockSync29",
+    "file": "n8n/helpers/erpStockSync29.json",
+    "calls": [
+      "schoolApiDataset01",
+      "schoolStockApply29"
+    ],
+    "screenshot": "erpStockSync29"
+  },
+  {
+    "id": "schoolVisionRoute26",
+    "file": "n8n/helpers/erpVisionRoute26.json",
+    "calls": [
+      "schoolReadPhoto27",
+      "schoolReadPhoto27",
+      "schoolPhotoMatch26",
+      "schoolServiceOrder1"
+    ],
+    "screenshot": "erpVisionRoute26"
   },
   {
     "id": "schoolWriterFinish1",
     "file": "n8n/helpers/erpWriterFinish1.json",
     "calls": [
       "schoolRelease000001"
-    ]
+    ],
+    "screenshot": "erpWriterFinish1"
   },
   {
     "id": "schoolWF4a",
@@ -884,26 +1129,30 @@
       "schoolSalesSelect1",
       "schoolSalesRun001",
       "schoolWriterFinish1"
-    ]
+    ],
+    "screenshot": "WF4a"
   },
   {
     "id": "schoolWF3",
     "file": "n8n/main/WF3.json",
     "calls": [
       "schoolLeadWriter01"
-    ]
+    ],
+    "screenshot": "WF3"
   },
   {
     "id": "schoolWF13",
     "file": "n8n/main/WF13.json",
     "calls": [
       "schoolApiRouter001"
-    ]
+    ],
+    "screenshot": "WF13"
   },
   {
     "id": "schoolWF6",
     "file": "n8n/main/WF6.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "WF6"
   },
   {
     "id": "schoolWF4b",
@@ -911,11 +1160,13 @@
     "calls": [
       "schoolReplyInbox01",
       "schoolReplyWriter01"
-    ]
+    ],
+    "screenshot": "WF4b"
   },
   {
     "id": "schoolWF7",
     "file": "n8n/main/WF7.json",
-    "calls": []
+    "calls": [],
+    "screenshot": "WF7"
   }
 ]

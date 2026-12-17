@@ -1,10 +1,13 @@
-import { createFileRoute, useLoaderData } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
+import { catalogOptions } from '@/lib/store-catalog';
+import { createFileRoute } from '@tanstack/react-router';
 import CollectionPage from '@/components/retail/CollectionPage';
 import { catalogRecords } from '@/lib/store-content.mjs';
 
-export const Route = createFileRoute('/_authed/store/')({component:Page});
+export const Route = createFileRoute('/_authed/store/')({
+  component:Page});
 
 function Page() {
-  const result = useLoaderData({from:'/_authed/store'});
+  const result = useQuery(catalogOptions(Route.useRouteContext())).data ?? {ok:false};
   return <CollectionPage result={result} records={catalogRecords(result)}/>;
 }

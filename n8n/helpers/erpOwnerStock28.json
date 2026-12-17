@@ -1,0 +1,305 @@
+{
+  "name": "ERP • בדיקת מלאי לפי מכירות או דוח לתקופה",
+  "nodes": [
+    {
+      "id": "97e45e05-63ad-5971-b3d8-ff1dd72af8e5",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        100,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "periodStart",
+              "type": "string"
+            },
+            {
+              "name": "periodEnd",
+              "type": "string"
+            },
+            {
+              "name": "window",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6d906361-127a-550b-b47e-322270736659",
+      "name": "בירור יתרה או מוצרים שנמכרו",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        350,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ String($json.window||'').startsWith('stock:') }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "989d4abb-5b16-54f0-8e48-90cf14624681",
+      "name": "כמויות בהזמנות ששולמו",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        610,
+        120
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Orders"
+        },
+        "filterByFormula": "OR({Status}='paid',{Status}='shipped',{Status}='processing',{Status}='ready_for_pickup',{Status}='delivered')",
+        "returnAll": true,
+        "options": {
+          "fields": [
+            "OrderId",
+            "Status",
+            "Created",
+            "PaymentStatus",
+            "LineItemsJson"
+          ]
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "e002addc-5b77-5c56-981f-3033e6608be7",
+      "name": "ריכוז הזמנות ללא פרטי לקוחות",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        860,
+        120
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "rows",
+        "options": {}
+      }
+    },
+    {
+      "id": "880634b9-3af4-58e5-a9fa-c9c649012b42",
+      "name": "קריאת קטלוג המוצרים והמלאי העדכני",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1130,
+        120
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiDataset01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "table": "Products"
+          },
+          "schema": [
+            {
+              "id": "table",
+              "displayName": "table",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "dc6be31d-d866-5ab5-8459-9eef96661df0",
+      "name": "חישוב יחידות שנמכרו ויתרות לפי מק״ט",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1400,
+        120
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "name": "hourSummary",
+              "id": "hourSummary",
+              "type": "string",
+              "value": "={{ (({orders,products,window,start,end,today,ready})=>{\n if(!ready||!Array.isArray(products)||!Array.isArray(orders))return 'לא הצלחתי לקרוא את נתוני המלאי. נסו שוב בעוד רגע.';\n const catalog=products.map(r=>r.fields).filter(p=>p && !p.IsSynthetic && /^BUG-\\d+$/.test(p.ProductId));\n if(!catalog.length)return 'לא נמצאו מוצרים פעילים בקטלוג. לא ניתן לחשב יתרות.';\n const [,period,query]=window.split(':');\n const selected=period==='range';\n const sold={};\n const seen=[];\n let invalid=0;\n for(const entry of orders){\n   const o=entry.fields;\n   if(!o?.OrderId||seen.includes(o.OrderId)||!['paid','shipped','delivered','ready_for_pickup','processing'].includes(o.Status)||\n     ['pending','failed','cancelled','canceled','refunded','void','returned'].includes(o.PaymentStatus)||\n     (o.Status==='processing'&&!['simulated_paid','paid'].includes(o.PaymentStatus)))continue;\n   seen.push(o.OrderId);\n   const ms=Date.parse(o.Created);\n   let items;\n   try{items=JSON.parse(o.LineItemsJson);}catch{}\n   if(!Number.isFinite(ms)||!Array.isArray(items)){invalid++;continue;}\n   for(const line of items){\n     const id=line?.ProductId;\n     const units=Number(line?.Quantity);\n     if(!/^BUG-\\d+$/.test(id)||!Number.isSafeInteger(units)||units<=0){invalid++;continue;}\n     if(!sold[id])sold[id]={all:0,range:0,today:0};\n     sold[id].all+=units;\n     if(ms>=start && ms<end)sold[id].range+=units;\n     if(ms>=today)sold[id].today+=units;\n   }\n }\n const rows=[];\n for(const product of catalog){\n   const id=product.ProductId, name=String(product.Name||id).replace(/&#34;|&quot;/g,'\"').replace(/&amp;/g,'&').slice(0,95);\n   const s=sold[id]||{all:0,range:0,today:0};\n   if(query && !(id===query || (!query.startsWith('BUG-')&&name.toUpperCase().includes(query))))continue;\n   if(!query && !(selected?s.range:s.all))continue;\n   const record=product.StockQuantity;\n   const valid=Number.isSafeInteger(record)&&record>=0;\n   const quantity=selected?s.range:s.all;\n   const label=selected?'נמכרו בתקופה '+quantity:'נמכרו '+quantity+' (היום '+s.today+')';\n   const detail=valid?'נותרו במלאי '+record:'כמות רשומה חסרה';\n   rows.push({id,quantity,line:name+' · '+id+'\\n'+label+' · '+detail});\n }\n const unmatched=Object.keys(sold).filter(id=>!catalog.some(p=>p.ProductId===id)).length;\n if(!rows.length)return query?'לא נמצא דגם תואם. שלחו /stock עם מק״ט מהקטלוג.':(invalid||unmatched?'חסרים נתונים לחישוב המלאי.':'לא נמצאו מוצרים שנמכרו בטווח המבוקש.');\n rows.sort((a,b)=>b.quantity-a.quantity||a.id.localeCompare(b.id));\n const asDay=ms=>new Date(ms).toLocaleDateString('he-IL',{timeZone:'Asia/Jerusalem'});\n const firstDay=asDay(start+43200000),lastDay=asDay(end-43200000);\n const heading=selected?'מלאי מוצרים · '+firstDay+(firstDay===lastDay?'':' עד '+lastDay):'מלאי נוכחי · מכירות מצטברות';\n return [heading,(rows.length===1?'דגם אחד':rows.length+' דגמים')+' · '+((q)=>q===1?'יחידה אחת שנמכרה':q+' יחידות שנמכרו')(rows.reduce((sum,r)=>sum+r.quantity,0)),\n  ...rows.slice(0,12).map(r=>r.line),rows.length>12?'מוצגים 12 הדגמים המובילים. לחיפוש דגם שלחו /stock ומק״ט.':'',\n  invalid||unmatched?'יש שורות הזמנה שלא הותאמו לקטלוג. הסיכום חלקי.':'',\n  'היתרה העדכנית נלקחת ישירות מהמלאי באיירטייבל.'].filter(Boolean).join('\\n\\n');\n})({orders:$('ריכוז הזמנות ללא פרטי לקוחות').first().json.rows,products:$json.records,ready:$json.ok,window:$('קבלת קלט מתהליך מורשה').first().json.window,start:DateTime.fromISO($('קבלת קלט מתהליך מורשה').first().json.periodStart,{zone:'Asia/Jerusalem'}).startOf('day').toMillis(),end:DateTime.fromISO($('קבלת קלט מתהליך מורשה').first().json.periodEnd,{zone:'Asia/Jerusalem'}).startOf('day').plus({days:1}).toMillis(),today:$now.setZone('Asia/Jerusalem').startOf('day').toMillis()}) }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2c2829e3-a1e0-5ec5-b807-f4088fd488d6",
+      "name": "דוחות מכירות וחשבוניות",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        650,
+        470
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolOwnerWindow1"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "periodStart": "={{ $json.periodStart }}",
+            "periodEnd": "={{ $json.periodEnd }}",
+            "window": "={{ $json.window }}"
+          },
+          "schema": [
+            {
+              "id": "periodStart",
+              "displayName": "periodStart",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "periodEnd",
+              "displayName": "periodEnd",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "window",
+              "displayName": "window",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "בירור יתרה או מוצרים שנמכרו",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בירור יתרה או מוצרים שנמכרו": {
+      "main": [
+        [
+          {
+            "node": "כמויות בהזמנות ששולמו",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "דוחות מכירות וחשבוניות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "כמויות בהזמנות ששולמו": {
+      "main": [
+        [
+          {
+            "node": "ריכוז הזמנות ללא פרטי לקוחות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ריכוז הזמנות ללא פרטי לקוחות": {
+      "main": [
+        [
+          {
+            "node": "קריאת קטלוג המוצרים והמלאי העדכני",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת קטלוג המוצרים והמלאי העדכני": {
+      "main": [
+        [
+          {
+            "node": "חישוב יחידות שנמכרו ויתרות לפי מק״ט",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none"
+  },
+  "id": "schoolOwnerStock28",
+  "active": false
+}

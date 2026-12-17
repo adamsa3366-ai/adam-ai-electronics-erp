@@ -14,7 +14,7 @@ export default function CategoryTiles({records}) {
       const Icon = icons[category.slug];
       return <Link className="aai-category-tile" to="/store/category/$slug" params={{slug:category.slug}} key={category.slug}>
         <div className="aai-category-visual">
-          {photo ? <Image src={photo} alt="" fittingType="fit" loading="lazy"/> : <Icon aria-hidden="true" size={42}/>}
+          {photo ? <Image src={photo} alt="" fittingType="fit" loading="eager"/> : <Icon aria-hidden="true" size={42}/>}
         </div>
         <div className="aai-category-name"><strong>{category.name}</strong><ArrowUpLeft size={16} aria-hidden="true"/></div>
         {!!matching.length && <span>{matching.length} מוצרים</span>}

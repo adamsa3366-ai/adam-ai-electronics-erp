@@ -35,3 +35,17 @@ test('archived synthetic products and untrusted image URLs stay out of the store
   ];
   assert.deepEqual(catalogRecords({records}),[records[0]]);
 });
+
+test('the startup catalog has only public fields and all five categories have product images',()=>{
+  const view=readJson('../src/data/store-public.json');
+  const approved=new Set(['ProductId','Name','Brand','Category','ImagePath','Price','SpecificationText']);
+  const records=catalogRecords({records:view.map(fields=>({fields}))});
+  assert.equal(records.length,products.length);
+  assert.equal(new Set(view.map(p=>p.Category)).size,5);
+  assert.deepEqual(view.map(p=>p.ProductId).sort(),products.map(p=>p.ProductId).sort());
+  for(const p of view) {
+    assert(Object.keys(p).every(k=>approved.has(k)));
+    assert(Number.isFinite(p.Price)&&p.Price>0);
+    assert(galleryPhotos(p,galleries[p.ProductId]).length>0);
+  }
+});

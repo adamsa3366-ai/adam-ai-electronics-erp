@@ -88,8 +88,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        760,
-        300
+        1020,
+        450
       ],
       "parameters": {
         "resource": "row",
@@ -135,7 +135,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        1020,
+        1280,
         300
       ],
       "parameters": {
@@ -205,8 +205,80 @@
       ],
       "parameters": {
         "content": "## ERP • סיום עבודה בלי איפוס מספור\nרק אחרי קובץ, מייל ועדכון החשבונית. מנקה inFlight של אותו מסמך ובעל נעילה בלבד; lastNumber נשמר. חריגה בנעילה מסומנת cleanupDeferred ואינה משחררת בעל נעילה אחר. אין משלוח נוסף.",
-        "width": 580,
+        "width": 1580,
         "height": 200
+      }
+    },
+    {
+      "id": "1bba7d80-bc8d-5783-bf78-68e8b27f35a4",
+      "name": "הזמנת אורח עם גישה אישית",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ /^ORDER-GUEST-[a-f0-9]{24}$/.test($('קבלת קלט מתהליך מורשה').first().json.document.OrderId) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "823b7008-c53e-5343-bdae-7ee1b7b05905",
+      "name": "סגירת מסמך אורח לפי מזהה חשבונית וקובץ",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1020,
+        140
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_INVOICE_JOBS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "invoiceRecordId",
+              "condition": "eq",
+              "keyValue": "={{ $('קבלת קלט מתהליך מורשה').first().json.document.InvoiceRecordId }}"
+            },
+            {
+              "keyName": "driveFileId",
+              "condition": "eq",
+              "keyValue": "={{ $('קבלת קלט מתהליך מורשה').first().json.job.driveFileId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "stage": "complete",
+            "lastError": ""
+          }
+        },
+        "options": {}
       }
     }
   ],
@@ -226,7 +298,7 @@
       "main": [
         [
           {
-            "node": "סימון עבודת הפקה שהושלמה",
+            "node": "הזמנת אורח עם גישה אישית",
             "type": "main",
             "index": 0
           }
@@ -234,6 +306,35 @@
       ]
     },
     "סימון עבודת הפקה שהושלמה": {
+      "main": [
+        [
+          {
+            "node": "החזרת מסמך שמור ומשלוח מתועד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הזמנת אורח עם גישה אישית": {
+      "main": [
+        [
+          {
+            "node": "סגירת מסמך אורח לפי מזהה חשבונית וקובץ",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "סימון עבודת הפקה שהושלמה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סגירת מסמך אורח לפי מזהה חשבונית וקובץ": {
       "main": [
         [
           {

@@ -195,7 +195,7 @@
               "id": "document",
               "name": "document",
               "type": "object",
-              "value": "={{ {InvoiceRecordId:$json.doc.InvoiceRecordId,InvoiceId:$json.doc.InvoiceId,InvoiceNumber:$json.doc.InvoiceNumber ?? '',CustomerId:$json.doc.CustomerId,CustomerNameSnapshot:$json.doc.CustomerNameSnapshot,CustomerEmail:$json.doc.CustomerEmail,OrderId:$json.doc.OrderId ?? '',IssueDate:$json.doc.IssueDate,DocumentType:$json.doc.DocumentType,LineItemsJson:JSON.stringify($json.lines),Amount:$json.NetAgorot/100,VatAmount:$json.VatAgorot/100,Total:$json.GrossAgorot/100,VatRate:$json.VatPercent/100,Version:$json.doc.Version,DocumentState:'מסמך הדגמה לימודי; אינו מסמך מס מוסמך או הוכחת סליקה.'} }}"
+              "value": "={{ {InvoiceRecordId:$json.doc.InvoiceRecordId,InvoiceId:$json.doc.InvoiceId,InvoiceNumber:$json.doc.InvoiceNumber ?? '',CustomerId:$json.doc.CustomerId,CustomerNameSnapshot:$json.doc.CustomerNameSnapshot,CustomerEmail:$json.doc.CustomerEmail,OrderNumber:$json.order.OrderNumber ?? '',PaidOrder:!!$json.doc.OrderId && ($json.order.Status==='paid'||['simulated_paid','paid'].includes($json.order.PaymentStatus)),OrderId:$json.doc.OrderId ?? '',IssueDate:$json.doc.IssueDate,DocumentType:$json.doc.DocumentType,LineItemsJson:JSON.stringify($json.lines),Amount:$json.NetAgorot/100,VatAmount:$json.VatAgorot/100,Total:$json.GrossAgorot/100,VatRate:$json.VatPercent/100,Version:$json.doc.Version,DocumentState:'מסמך הדגמה לימודי; אינו מסמך מס מוסמך או הוכחת סליקה.'} }}"
             },
             {
               "id": "leaseOwner",
@@ -232,7 +232,7 @@
       ],
       "parameters": {
         "content": "## ERP • אימות מסמך ועסקה לפני הפקה\nקלט invoice/customer/order כרשומות Airtable ו־leaseOwner. אין קריאות חוץ או כתיבה. חילוץ מס מברוטו באגורות, 17% לפני 2025 ו־18% לאחריו. השוואה לסכומים ולתמונת השורות בהזמנה; כתובת דמו invalid נחסמת, ובמצב הבדיקה מותר רק המייל שאושר ב־test-delivery.json. סוג קבלה מחייב הזמנה המסומנת paid; אין כאן סליקה או אישור מס. מחזיר document מאומת או שגיאה, ללא הקצאת מספר וללא משלוח.",
-        "width": 580,
+        "width": 1580,
         "height": 200
       }
     }

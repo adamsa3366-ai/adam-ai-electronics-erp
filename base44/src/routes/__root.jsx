@@ -12,12 +12,15 @@ export const Route = createRootRoute({
   // Per-page <title>/meta come from each route's head(); this is the shared base.
   head: () => ({
     meta: [
+      { name:'referrer', content:'no-referrer' },
+      { name:'robots', content:'noindex,nofollow' },
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Adam AI Electronics ERP" },
-      { name: "description", content: "מערכת הניהול של Adam AI Electronics" },
+      { name: "description", content: "מחשבים, סלולר ואלקטרוניקה לבית ולעבודה" },
     ],
     links: [
+      { rel: "preconnect", href: "https://cdn.bug.co.il" },
       { rel: "stylesheet", href: appCss },
       { rel: "stylesheet", href: erpCss },
       { rel: "stylesheet", href: brandCss },

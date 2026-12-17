@@ -20,8 +20,8 @@
       }
     },
     {
-      "id": "4eb2bfcd-5eb1-57ee-be65-3ce767b89dbd",
-      "name": "אימות בעלים לפני קריאת נתונים",
+      "id": "7b034477-d38d-56bb-a2fe-4b089a71b237",
+      "name": "בדיקת הודעה בשיחה פרטית",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
@@ -38,7 +38,7 @@
           "combinator": "and",
           "conditions": [
             {
-              "leftValue": "={{ String($json.message?.from?.id ?? '') === 'REPLACE_OWNER_CHAT_ID' && String($json.message?.chat?.id ?? '') === 'REPLACE_OWNER_CHAT_ID' && $json.message?.chat?.type === 'private' && $json.message?.from?.is_bot !== true && typeof $json.message?.text === 'string' && $json.message.text.trim().length > 0 && $json.message.text.length <= 4000 }}",
+              "leftValue": "={{ $json.message?.chat?.type==='private' && $json.message?.from?.is_bot===false && Number.isSafeInteger($json.message?.from?.id) && $json.message.from.id>0 && $json.message.from.id===$json.message.chat.id && typeof $json.message.text==='string' && $json.message.text.trim().length>0 && $json.message.text.length<=4000 }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
@@ -52,8 +52,8 @@
       "notesInFlow": true
     },
     {
-      "id": "545bc1f1-bc3f-5538-989d-8551a63e5f80",
-      "name": "חישוב דוח מאומת לפני המודל",
+      "id": "4012aa47-db5c-549a-b19d-4dfa935fb24a",
+      "name": "בדיקת בעלים לפי Chat ID ובחירת דוח",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
@@ -65,14 +65,17 @@
         "workflowId": {
           "__rl": true,
           "mode": "id",
-          "value": "schoolManagerReport"
+          "value": "schoolReportScope24"
         },
         "mode": "each",
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
-            "periodStart": "={{ $now.startOf('month').toISODate() }}",
-            "periodEnd": "={{ $now.toISODate() }}"
+            "periodStart": "={{ ((d,s)=>(/אתמול|yesterday|^\\/yesterday/i.test(s)?d.minus({days:1}):/היום|מהבוקר|יומי|today|^\\/hour/i.test(s)?d:/חודש (?:ה)?קודם|חודש שעבר|last month/i.test(s)?d.minus({months:1}).startOf('month'):/השבוע|this week/i.test(s)?d.minus({days:d.weekday%7}):d.startOf('month')).toISODate())($now.setZone('Asia/Jerusalem'),$json.message.text.trim()) }}",
+            "periodEnd": "={{ ((d,s)=>(/אתמול|yesterday|^\\/yesterday/i.test(s)?d.minus({days:1}):/חודש (?:ה)?קודם|חודש שעבר|last month/i.test(s)?d.minus({months:1}).endOf('month'):d).toISODate())($now.setZone('Asia/Jerusalem'),$json.message.text.trim()) }}",
+            "window": "={{ ((s)=>{\n if(/מלאי|כמה נשאר|כמה נותר|אזל|נשארו|אילו מוצרים נמכרו|איזה מוצרים נמכרו|מה נמכר|^\\/stock\\b|\\binventory\\b/i.test(s)){\n  const sku=s.match(/\\bBUG[- ]?\\d{4,12}\\b/i)?.[0].toUpperCase().replace(/^BUG[- ]?/,'BUG-');\n  const model=s.match(/\\b(?:ASUS|LENOVO|JBL|TUF|IDEAPAD|APPLE|SAMSUNG|TURTLE BEACH)\\b/i)?.[0].toUpperCase();\n  const range=/היום|יומי|מהבוקר|אתמול|השבוע|החודש|חודש (?:ה)?קודם|חודש שעבר|today|yesterday|this week|last month/i.test(s);\n  return 'stock:'+(range?'range':'all')+':'+(sku||model||'');\n }\n return /(?:שעה\\s+(?:ה?אחרונה|האחרונ[הא])|60\\s*דקות|שישים דקות|last hour|^\\/hour\\b)/i.test(s)?'hour':'month';\n})($json.message.text.trim()) }}",
+            "senderId": "={{ String($json.message.from.id) }}",
+            "chatId": "={{ String($json.message.chat.id) }}"
           },
           "schema": [
             {
@@ -86,6 +89,30 @@
             {
               "id": "periodEnd",
               "displayName": "periodEnd",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "window",
+              "displayName": "window",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "senderId",
+              "displayName": "senderId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "chatId",
+              "displayName": "chatId",
               "type": "string",
               "required": true,
               "defaultMatch": false,
@@ -104,14 +131,14 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        1020,
-        300
+        1270,
+        370
       ],
       "parameters": {
         "promptType": "define",
         "text": "={{ 'שאלת הבעלים: ' + $('הודעה לבוט הבעלים').first().json.message.text.slice(0,4000) + '\\nדוח מחושב: ' + JSON.stringify($json.report) }}",
         "options": {
-          "systemMessage": "אתה עוזר הבעלים של Adam AI Electronics. ענה בקצרה בעברית ובטקסט פשוט ללא Markdown. השתמש רק בסכומים המוכנים לתצוגה בדוח; אל תחשב דבר. periodPaidIls הוא סכום חשבוניות שמסומנות paid ונוצרו בטווח התאריכים שצוין, ולא התאמה לבנק. openIssuedIls הוא חיוב שהופק ולא סומן כשולם. new הוא טיוטה ואינו הכנסה. כאשר סכום מחושב הוא אפס אמור אפס, ואל תטען שחסרים נתונים רק משום שאין קבוצה של paid. פרט תקופה כשנשאלת שאלה על הכנסות. אם נתבקשה תקופה שאינה בטווח הדוח אמור שאין לך דוח לתקופה הזו. אם invalidInvoiceCount גדול מאפס הזהר שהסיכום חלקי. אין לך כלי כתיבה או שליחה.",
+          "systemMessage": "אתה סוכן המנהל של Adam AI Electronics. ענה בעברית טבעית וקצרה, בטקסט רגיל. לדברי ברכה או /start הצע שאילתות על מכירות, חשבוניות ויתרות, ופקודות /today /hour /month. בשאלה כספית ציין את תאריכי הדוח בפורמט ישראלי. הסתמך רק על הסיכום שסופק. כל הסכומים בשקלים כולל מע״מ והם מחושבים מראש. אין לחשב בעצמך, לשנות נתונים או להמציא פרטים. בשאלות על הכנסות, מכירות, עסקאות, כמה נכנס או שולם, פתח במספר העסקאות ששולמו paidSalesCount וסך המכירות paidSalesIls כולל סימן ₪. אלה כל המכירות ששולמו במערכת. אין להוסיף להן חשבוניות או יתרות. בשאלות על חשבוניות השב גם עם invoiceCount שהוא מספר רשומות החשבונית כולל טיוטות. openAmountIls היא היתרה הפתוחה של openCount חשבוניות שנוצרו בתקופה בלבד, אינה הכנסה. הבא אותה רק אם נשאלת. כשהתקופה היא יום יחיד הצג את התאריך פעם אחת. לשאלות על תקופה שלא תואמת לדוח אמור שהטווח אינו זמין והצע /today או /month. כאשר invalidCount גדול מאפס ציין שהדוח חלקי. אין להציג שמות שדות, סיווגי סביבה או פרטי זיהוי, ואין לטעון שבוצעה סליקה בבנק. בתפריט הצע גם /stock לבירור מלאי לפי מכירות. לבדיקת מוצר מסוים אפשר לצרף מק״ט. אין להסיק מהכנסות מהי יתרת המלאי.",
           "maxIterations": 1
         }
       }
@@ -122,8 +149,8 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        1060,
-        560
+        1300,
+        600
       ],
       "parameters": {
         "model": {
@@ -141,19 +168,19 @@
       }
     },
     {
-      "id": "918d34d4-9ae4-5997-b26b-79cfc075b589",
-      "name": "שליחת הדוח לבעלים",
+      "id": "07b7bd47-1118-50fc-9225-af7f8056712b",
+      "name": "תשובה לשיחה הפרטית",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1360,
-        300
+        1620,
+        290
       ],
       "parameters": {
         "resource": "message",
         "operation": "sendMessage",
-        "chatId": "={{ String($(\"הודעה לבוט הבעלים\").item.json.message.chat.id) }}",
-        "text": "={{ String($json.output ?? 'לא ניתן להשלים מענה כעת.').slice(0,3900).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;') }}",
+        "chatId": "={{ String($(\"הודעה לבוט הבעלים\").first().json.message.chat.id) }}",
+        "text": "={{ String($json.hourSummary ?? $json.output ?? 'לא ניתן להשלים מענה כעת.').slice(0,3900).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;') }}",
         "additionalFields": {
           "appendAttribution": false,
           "disable_web_page_preview": true,
@@ -171,10 +198,40 @@
         20
       ],
       "parameters": {
-        "content": "## WF9 • AI Agent • מנהל העסק\nהודעה פרטית של הבעלים בלבד ← סיכום חשבוניות ← AI Agent לניסוח בעברית ← Telegram. החישוב נעשה לפני המודל.",
-        "width": 800,
+        "content": "## WF9 • AI Agent • מנהל העסק\nשיחה פרטית בלבד. בדיקת Chat ID בתהליך הדוחות. בעלים מקבלים דוח מלא. אורחים מקבלים רק סיכום רכישות תרגול של אורחים, ללא נתוני לקוחות.",
+        "width": 1580,
         "height": 200,
         "color": 5
+      }
+    },
+    {
+      "id": "079d7438-e4a3-508f-9c60-e717c866e69d",
+      "name": "הדוח מוכן ללא ניסוח נוסף",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1000,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ typeof $json.hourSummary==='string' && $json.hourSummary.length>0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
       }
     }
   ],
@@ -183,29 +240,29 @@
       "main": [
         [
           {
-            "node": "אימות בעלים לפני קריאת נתונים",
+            "node": "בדיקת הודעה בשיחה פרטית",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "אימות בעלים לפני קריאת נתונים": {
+    "בדיקת הודעה בשיחה פרטית": {
       "main": [
         [
           {
-            "node": "חישוב דוח מאומת לפני המודל",
+            "node": "בדיקת בעלים לפי Chat ID ובחירת דוח",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "חישוב דוח מאומת לפני המודל": {
+    "בדיקת בעלים לפי Chat ID ובחירת דוח": {
       "main": [
         [
           {
-            "node": "AI Agent • מנהל העסק",
+            "node": "הדוח מוכן ללא ניסוח נוסף",
             "type": "main",
             "index": 0
           }
@@ -216,7 +273,7 @@
       "main": [
         [
           {
-            "node": "שליחת הדוח לבעלים",
+            "node": "תשובה לשיחה הפרטית",
             "type": "main",
             "index": 0
           }
@@ -229,6 +286,24 @@
           {
             "node": "AI Agent • מנהל העסק",
             "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הדוח מוכן ללא ניסוח נוסף": {
+      "main": [
+        [
+          {
+            "node": "תשובה לשיחה הפרטית",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent • מנהל העסק",
+            "type": "main",
             "index": 0
           }
         ]

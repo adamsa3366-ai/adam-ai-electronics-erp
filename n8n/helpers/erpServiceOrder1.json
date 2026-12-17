@@ -1,0 +1,293 @@
+{
+  "name": "ERP • שירות לקוחות • איתור מצב הזמנה או מענה הסוכן",
+  "nodes": [
+    {
+      "id": "c910cec7-a210-5abd-b551-d02c8aa14dc3",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        120,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "question",
+              "type": "string"
+            },
+            {
+              "name": "sessionId",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e61442dd-8737-59f3-8c94-8c28c06e9586",
+      "name": "איתור הזמנה לפי מספר שירות בלבד",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        360,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ typeof $json.question==='string' && $json.question.length<=500 && /^(telegram-service|test):[A-Za-z0-9_-]{1,80}$/.test($json.sessionId) && !/BUG-|#access=/i.test($json.question) && /(?:^|[^0-9A-Za-z])([0-9]{9}|AAI-DEMO-[A-F0-9]{12})(?=$|[^0-9A-Za-z])/i.test($json.question) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "88949be2-848b-5860-8b92-2f8be1563609",
+      "name": "בדיקת מספר נוכחי או אסמכתה ישנה",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        620,
+        130
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Orders"
+        },
+        "filterByFormula": "={{ ((n)=>n.startsWith('AAI-DEMO-')?'UPPER(RIGHT({OrderId},12))='+JSON.stringify(n.slice(-12)):'{OrderNumber}='+JSON.stringify(n))($json.question.match(/(?:^|[^0-9A-Za-z])([0-9]{9}|AAI-DEMO-[A-F0-9]{12})(?=$|[^0-9A-Za-z])/i)[1].toUpperCase()) }}",
+        "returnAll": false,
+        "limit": 2,
+        "options": {
+          "fields": [
+            "OrderId",
+            "OrderNumber",
+            "Status",
+            "PaymentMode"
+          ]
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "07baec73-f2e7-5415-a87d-6c3902b220fe",
+      "name": "רק הזמנה יחידה",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        870,
+        130
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "matches",
+        "options": {}
+      }
+    },
+    {
+      "id": "775c3da8-a259-5615-8fac-f4ff2ec078bf",
+      "name": "סטטוס משלוח מאומת",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1130,
+        130
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Shipments"
+        },
+        "filterByFormula": "={{ $json.matches.length===1 && $json.matches[0].fields?.OrderId ? '{OrderId}='+JSON.stringify($json.matches[0].fields.OrderId) : 'FALSE()' }}",
+        "returnAll": false,
+        "limit": 1,
+        "options": {
+          "fields": [
+            "OrderId",
+            "Status"
+          ]
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "bc8b2c79-4151-5848-9416-85f47d6cd5da",
+      "name": "תשובה על מצב בלבד ללא נתוני לקוח",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1390,
+        130
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "output",
+              "name": "output",
+              "type": "string",
+              "value": "={{ ((rows,s)=>{\n  const o=rows.length===1?rows[0].fields:null;\n  if(!o || !/^[0-9]{9}$/.test(o.OrderNumber))return 'לא הצלחתי לאתר הזמנה יחידה. שלחו את תשע הספרות שמופיעות ליד מספר הזמנה באישור הרכישה.';\n  const pickup=o.OrderId.startsWith('ORDER-GUEST-');\n  const state=['cancelled','canceled','refunded'].includes(o.Status)?'cancelled':s?.OrderId===o.OrderId && s.Status && !pickup?s.Status:o.Status;\n  const desc=({new:'ההזמנה נקלטה',pending_payment:'ממתינה לתשלום',paid:'ההזמנה אושרה',processing:'בטיפול',label_created:'נוצרה תווית משלוח. אין עדיין אישור למסירה לשליח',shipped:'המשלוח יצא לדרך',in_transit:'המשלוח בדרך',out_for_delivery:'יצא למסירה',delivered:'נמסרה',ready_for_pickup:'מוכנה לאיסוף',cancelled:'ההזמנה בוטלה'})[state] || 'עדיין אין עדכון על המסירה';\n  const cancel=/ביטול|לבטל|זיכוי|להחזיר|cancel|refund/i.test($('קבלת קלט מתהליך מורשה').first().json.question || '');\n  const note=cancel && state!=='cancelled'?'לביטול יש לפנות לנציג ולציין את המספר שמופיע כאן. לא בוצעו ביטול או זיכוי בשיחה זו.':['delivered','cancelled','ready_for_pickup'].includes(state)?'':pickup?'טרם התקבל מועד לאיסוף.':'טרם נמסר מועד הגעה מאומת.';\n  return ['הזמנה '+o.OrderNumber+(pickup?' · איסוף עצמי':''),desc,note].filter(Boolean).join('\\n');\n})($('רק הזמנה יחידה').first().json.matches,$json.fields) }}"
+            },
+            {
+              "name": "verifiedOrderNumber",
+              "type": "string",
+              "id": "verifiedOrderNumber",
+              "value": "={{ ((rows,s)=>{\n  const o=rows.length===1?rows[0].fields:null;\n  if(!o || !/^[0-9]{9}$/.test(o.OrderNumber))return '';\n return String(o.OrderNumber);\n})($('רק הזמנה יחידה').first().json.matches,$json.fields) }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6cd63632-8b63-561b-9db4-577d4c8fed72",
+      "name": "AI Agent • מוצרים, מדיניות ושאלות שירות",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        660,
+        490
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolServiceAgent"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "question": "={{ $json.question }}",
+            "sessionId": "={{ $json.sessionId }}"
+          },
+          "schema": [
+            {
+              "id": "question",
+              "displayName": "question",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sessionId",
+              "displayName": "sessionId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "איתור הזמנה לפי מספר שירות בלבד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "איתור הזמנה לפי מספר שירות בלבד": {
+      "main": [
+        [
+          {
+            "node": "בדיקת מספר נוכחי או אסמכתה ישנה",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent • מוצרים, מדיניות ושאלות שירות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בדיקת מספר נוכחי או אסמכתה ישנה": {
+      "main": [
+        [
+          {
+            "node": "רק הזמנה יחידה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "רק הזמנה יחידה": {
+      "main": [
+        [
+          {
+            "node": "סטטוס משלוח מאומת",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סטטוס משלוח מאומת": {
+      "main": [
+        [
+          {
+            "node": "תשובה על מצב בלבד ללא נתוני לקוח",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem"
+  },
+  "id": "schoolServiceOrder1",
+  "active": false
+}

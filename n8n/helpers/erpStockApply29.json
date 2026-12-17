@@ -1,0 +1,240 @@
+{
+  "name": "ERP • עדכון יתרה וזמינות תחת נעילה",
+  "nodes": [
+    {
+      "id": "98448fba-c590-5cb0-a971-27285ad41bed",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        100,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            },
+            {
+              "name": "batches",
+              "type": "array"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6e9d3a34-0852-5773-b066-c6a03771aee2",
+      "name": "אימות הכותב לפני שינוי המלאי",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        330,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_OPERATIONS_LOCKS"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "lockKey",
+              "condition": "eq",
+              "keyValue": "erp-single-writer"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      }
+    },
+    {
+      "id": "02ee8208-e538-5b68-8aa8-710a7be1bfd1",
+      "name": "הרשאה בתוקף ורשומות מלאי בלבד",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        570,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.leaseOwner===$('קבלת קלט מתהליך מורשה').first().json.leaseOwner && DateTime.fromISO($json.leaseUntil).toMillis()>Date.now()+10000 && $('קבלת קלט מתהליך מורשה').first().json.batches.every(b=>b.records.length<=10 && b.records.every(r=>/^rec[A-Za-z0-9]+$/.test(r.id) && Object.keys(r.fields).sort().join(',')==='AppliedSoldQuantity,InStock,StockQuantity,Version' && [r.fields.StockQuantity,r.fields.AppliedSoldQuantity,r.fields.Version].every(x=>Number.isSafeInteger(x)&&x>=0) && r.fields.InStock===(r.fields.StockQuantity>0))) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "76380872-4a79-5876-a93d-092f42226789",
+      "name": "סינון לעדכונים הנדרשים בלבד",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        810,
+        300
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify($('קבלת קלט מתהליך מורשה').first().json) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "90d2b55d-2224-56d8-9550-c16429ec91a3",
+      "name": "עד עשרה מוצרים בכל כתיבה",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1050,
+        300
+      ],
+      "parameters": {
+        "fieldToSplitOut": "batches",
+        "options": {
+          "destinationFieldName": "batch"
+        }
+      }
+    },
+    {
+      "id": "987483b5-ace6-5655-9868-410216905c16",
+      "name": "שמירת יתרה וכמות שנוכתה באותה רשומה",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1290,
+        300
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "https://api.airtable.com/v0/REPLACE_AIRTABLE_BASE/REPLACE_TABLE_Products",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.batch) }}",
+        "options": {
+          "timeout": 15000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1100
+    },
+    {
+      "id": "f922f9cb-9737-5cf0-9ad8-dfee2697649d",
+      "name": "עצירה לפני שינוי לא מאומת",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        840,
+        550
+      ],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "INVENTORY_LOCK_OR_FIELDS_INVALID"
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "אימות הכותב לפני שינוי המלאי",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "אימות הכותב לפני שינוי המלאי": {
+      "main": [
+        [
+          {
+            "node": "הרשאה בתוקף ורשומות מלאי בלבד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הרשאה בתוקף ורשומות מלאי בלבד": {
+      "main": [
+        [
+          {
+            "node": "סינון לעדכונים הנדרשים בלבד",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "עצירה לפני שינוי לא מאומת",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סינון לעדכונים הנדרשים בלבד": {
+      "main": [
+        [
+          {
+            "node": "עד עשרה מוצרים בכל כתיבה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "עד עשרה מוצרים בכל כתיבה": {
+      "main": [
+        [
+          {
+            "node": "שמירת יתרה וכמות שנוכתה באותה רשומה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "id": "schoolStockApply29",
+  "active": false
+}

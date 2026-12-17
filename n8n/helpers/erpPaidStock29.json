@@ -1,0 +1,224 @@
+{
+  "name": "ERP • אישור תשלום וסנכרון מלאי",
+  "nodes": [
+    {
+      "id": "984b7492-1f7f-51bf-b35a-053d255b0fba",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        100,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "context",
+              "type": "object"
+            },
+            {
+              "name": "order",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "0ac670bd-23a6-50c0-a44b-b557262c6c71",
+      "name": "אישור התשלום עבור הזמנה אחת",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        345,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolDemoPay0001"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "context": "={{ $json.context }}",
+            "order": "={{ $json.order }}"
+          },
+          "schema": [
+            {
+              "id": "context",
+              "displayName": "context",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "order",
+              "displayName": "order",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "b5cd363e-323f-5f16-96d8-cb0f7c72246c",
+      "name": "התשלום נשמר בהצלחה",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        595,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok===true }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c98b36e8-024f-51ea-ad3a-b7770694e12a",
+      "name": "ניכוי המלאי לפני הפקת המסמך",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        840,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolStockSync29"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "leaseOwner": "={{ $('קבלת קלט מתהליך מורשה').first().json.context.meta.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "ea7a3244-7a16-5b79-9aa6-8e16a0e9dba1",
+      "name": "המשך עם תוצאת התשלום המקורית",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1095,
+        300
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify($('אישור התשלום עבור הזמנה אחת').first().json) }}",
+        "options": {}
+      },
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "אישור התשלום עבור הזמנה אחת",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "אישור התשלום עבור הזמנה אחת": {
+      "main": [
+        [
+          {
+            "node": "התשלום נשמר בהצלחה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "התשלום נשמר בהצלחה": {
+      "main": [
+        [
+          {
+            "node": "ניכוי המלאי לפני הפקת המסמך",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "המשך עם תוצאת התשלום המקורית",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ניכוי המלאי לפני הפקת המסמך": {
+      "main": [
+        [
+          {
+            "node": "המשך עם תוצאת התשלום המקורית",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "id": "schoolPaidStock29",
+  "active": false
+}

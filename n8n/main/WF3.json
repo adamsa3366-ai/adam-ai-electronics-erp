@@ -95,6 +95,57 @@
       }
     },
     {
+      "id": "e0078883-1896-552b-ae37-4dd73d1f66f4",
+      "name": "נשמר ליד חדש שאינו כפול",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        860,
+        380
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok===true && Boolean($json.data?.fields?.LeadId) && ['ready','unsubscribed'].includes($json.data.fields.Status) && !$json.data.fields.ErrorMessage }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d3e9e320-faad-5d2f-8339-6f4127cef18d",
+      "name": "התראת ליד לבעלים בלבד",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1150,
+        380
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "owner@example.invalid",
+        "subject": "={{ 'ליד חדש | '+String($json.data.fields.Name).replace(/[\\r\\n]/g,' ').slice(0,55)+' | Adam AI Electronics' }}",
+        "emailType": "html",
+        "message": "={{ (()=>{const f=$json.data.fields;const clean=v=>String(v??'').replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'})[c]);return '<div dir=\"rtl\" style=\"font:16px Arial;color:#15263c;max-width:540px\"><b>Adam AI Electronics</b><h2>נכנס ליד חדש</h2><p>'+clean(f.Name)+' · '+clean(f.Company||'לקוח פרטי')+'</p><p dir=\"ltr\" align=\"right\">'+clean(f.Email)+'</p><p>'+(f.DoNotContact?'פניות שיווקיות חסומות':'הליד מוכן לבדיקה')+'</p><a href=\"https://store.example.invalid/leads?search='+encodeURIComponent(f.LeadId)+'\">פתיחת הליד במערכת</a></div>'})() }}",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
       "id": "beedef93-7e35-5cef-8242-db1ed2485d42",
       "name": "הסבר תהליך",
       "type": "n8n-nodes-base.stickyNote",
@@ -104,7 +155,7 @@
         20
       ],
       "parameters": {
-        "content": "## WF3 • קליטה וסינון לידים\nליד חדש או סריקת השלמה כל דקה ← בדיקת אימייל, כפילות וחסימת פניות. נעילה מונעת טיפול מקביל.",
+        "content": "## WF3 • קליטת לידים\nאימות כתובת וכפילות לפני שמירה. התראה פנימית אחת לבעלים על ליד ייחודי שנשמר, גם אם חסום לשיווק. אין משלוח לכתובת שהוזנה בטופס.",
         "width": 800,
         "height": 200,
         "color": 4
@@ -128,6 +179,28 @@
         [
           {
             "node": "בדיקת תקינות כפילות וחסימת פניות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בדיקת תקינות כפילות וחסימת פניות": {
+      "main": [
+        [
+          {
+            "node": "נשמר ליד חדש שאינו כפול",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "נשמר ליד חדש שאינו כפול": {
+      "main": [
+        [
+          {
+            "node": "התראת ליד לבעלים בלבד",
             "type": "main",
             "index": 0
           }

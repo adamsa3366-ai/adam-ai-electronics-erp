@@ -96,13 +96,13 @@
               "id": "known",
               "name": "known",
               "type": "boolean",
-              "value": "={{ $json.input.leadCount===1 && $json.input.lead.id===$json.input.job.leadRecordId && typeof $json.input.message.id==='string' && $json.input.message.id!==$json.input.job.gmailMessageId && $json.input.message.threadId===$json.input.job.gmailThreadId && $json.sender===String($json.input.lead.fields?.Email ?? '').trim().toLowerCase() && $json.sender===\"owner@example.invalid\" && String($json.input.message.subject ?? '').includes('AAI-SALES-'+$json.input.job.jobKey) && typeof $json.input.message.text==='string' && $json.input.message.text.length<=100000 }}"
+              "value": "={{ $json.input.leadCount===1 && $json.input.lead.id===$json.input.job.leadRecordId && typeof $json.input.message.id==='string' && $json.input.message.id!==$json.input.job.gmailMessageId && $json.input.message.threadId===$json.input.job.gmailThreadId && $json.sender===String($json.input.lead.fields?.Email ?? '').trim().toLowerCase() && ($json.sender===\"owner@example.invalid\" || ($json.sender==='customer@example.invalid' && $json.input.job.jobKey==='LEAD-REPLACE_APPROVED_LEAD-2' && $json.input.message.threadId==='REPLACE_APPROVED_THREAD')) && String($json.input.message.subject ?? '').includes('AAI-SALES-'+$json.input.job.jobKey) && typeof $json.input.message.text==='string' && $json.input.message.text.length<=100000 }}"
             },
             {
               "id": "doNotContact",
               "name": "doNotContact",
               "type": "boolean",
-              "value": "={{ $json.input.lead.fields?.DoNotContact===true || $json.input.lead.fields?.Status==='unsubscribed' || (/(^|\\n)\\s*(?:(?:נא|please)\\s+)?(?:הסר(?:\\s+אותי)?|להסיר(?:\\s+אותי)?|unsubscribe|remove\\s+me|stop)(?:\\s+מהרשימה|\\s+from\\s+(?:the\\s+)?list)?\\s*[.!]?\\s*(?:\\n|$)/i.test($json.text)) }}"
+              "value": "={{ $json.input.lead.fields?.DoNotContact===true || $json.input.lead.fields?.Status==='unsubscribed' || (/(^|\\n)\\s*(?:(?:נא|please)\\s+)?(?:הסר(?:\\s+אותי)?|להסיר(?:\\s+אותי)?|unsubscribe|remove\\s+me|stop)(?:\\s+מהרשימה|\\s+from\\s+(?:the\\s+)?list)?\\s*[.!]?\\s*(?:\\n|$)/i.test($json.text)) || /(?:^|\\n)\\s*(?:הסר|להסיר|אל תשלח|לא מעוניי|לא לפנות|תפסיק|נא להפסיק|ביטול הרשמה|הפסקת פניות|unsubscribe|stop)/i.test($json.text) }}"
             }
           ]
         }
@@ -197,6 +197,18 @@
               "name": "fields",
               "type": "object",
               "value": "={{ {Status:$json.status,DoNotContact:$json.doNotContact,Version:Number($json.input.lead.fields?.Version ?? 0)+1,ErrorMessage:''} }}"
+            },
+            {
+              "id": "job",
+              "name": "job",
+              "type": "object",
+              "value": "={{ $json.input.job }}"
+            },
+            {
+              "id": "message",
+              "name": "message",
+              "type": "object",
+              "value": "={{ $json.input.message }}"
             }
           ]
         }

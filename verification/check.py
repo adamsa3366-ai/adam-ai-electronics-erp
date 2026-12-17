@@ -46,11 +46,15 @@ def visit(key):
 
 for key in entries:
     visit(key)
-assert seen==set(flows) and len(agents)==3
+assert seen==set(flows) and len(agents)==4
+assert len(flows)==144
+assert len(list((root / "n8n/screenshots").glob("*.png")))==len(flows)
+assert len(list((root / "n8n").glob("*/*.json")))==len(flows)
+for item in index:
+    assert (root / "n8n/screenshots" / (item["screenshot"]+".png")).stat().st_size > 20000
 for key,unit,interval in [("WF4a","hours",3),("WF4b","minutes",30),("WF8","minutes",1)]:
     trigger=flows["school"+key]["nodes"][0]
     assert trigger["parameters"]["rule"]["interval"][0][unit+"Interval"]==interval
 for key in ["WF6","WF7"]:
     assert flows["school"+key]["nodes"][0]["type"].endswith(".manualTrigger")
 print(f"PASS: {len(entries)} entry points, {len(seen)} workflows, {len(agents)} AI Agents")
-

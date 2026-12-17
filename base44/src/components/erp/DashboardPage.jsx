@@ -7,7 +7,7 @@ export default function DashboardPage({result}) {
   const metrics=[['הכנסות ששולמו החודש',money(d.paidAgorot/100),Banknote,'לפי מסמכים שמסומנים כשולמו'],['חשבוניות פתוחות',money(d.openAgorot/100),FileText,'הופקו וטרם סומנו כשולמו'],['לקוחות במערכת',d.customerCount,Users,'רשומות לקוח'],['מוצרים בקטלוג',d.productCount,Package,'פריטים בקטלוג העסק']];
   const leads=Object.entries(d.leadsByStatus);const totalLeads=leads.reduce((s,[,v])=>s+v,0);
   return <><PageHeading title="תמונה ברורה של העסק" eyebrow="סקירה כללית" description={`הנתונים לתקופה ${displayDate(d.periodStart)}–${displayDate(d.periodEnd)}`}><Link className="erp-button primary" to="/orders">ניהול הזמנות <ArrowUpLeft size={17}/></Link></PageHeading><SourceBanner result={result}/>
-    {d.demoPaidAgorot>0&&<p className="source-banner">עסקאות דמו ששולמו בסימולציה: {money(d.demoPaidAgorot/100)} · הכנסות אמיתיות מוצגות בנפרד במדדים.</p>}
+    {d.demoPaidAgorot>0&&<p className="source-banner">תשלומים בסימולציה: {money(d.demoPaidAgorot/100)} · הכנסות אמיתיות מוצגות בנפרד במדדים.</p>}
     <section className="metric-strip" aria-label="מדדי העסק">{metrics.map(([label,value,Icon,note])=><article key={label}><div className="metric-label"><Icon size={18}/>{label}</div><strong dir="auto">{value}</strong><small>{note}</small></article>)}</section>
     <div className="dashboard-grid"><section className="erp-panel work-panel"><div className="panel-heading"><div><h2>על שולחן העבודה</h2><p>מה מצריך את תשומת הלב שלך</p></div><ListChecks size={22}/></div>
       <Link className="work-row" to="/invoices"><span className="work-icon"><FileText size={20}/></span><div><strong>{d.draftCount} חשבוניות חדשות</strong><small>טיוטות שטרם הופקו — אינן הכנסה</small></div><ArrowUpLeft size={18}/></Link>

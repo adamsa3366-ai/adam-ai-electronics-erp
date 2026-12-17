@@ -134,7 +134,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        1280,
+        1540,
         300
       ],
       "parameters": {
@@ -149,7 +149,7 @@
           "mappingMode": "defineBelow",
           "value": {
             "leaseOwner": "={{ $('תפיסת כותב יחיד למסמכים').first().json.leaseOwner }}",
-            "result": "={{ $json }}"
+            "result": "={{ ({...$('בחירה ועיבוד של מסמך אחד').first().json,stockSync:$json.error?\"retry\":\"ok\"}) }}"
           },
           "schema": [
             {
@@ -173,7 +173,8 @@
         "options": {
           "waitForSubWorkflow": true
         }
-      }
+      },
+      "executeOnce": true
     },
     {
       "id": "57407894-1261-54bc-abaf-cf9fd660c2e5",
@@ -221,10 +222,50 @@
       ],
       "parameters": {
         "content": "## WF8 • הפקת חשבונית ושמירה ומשלוח\nכל דקה נבחר מסמך אחד. [יצירת HTML](/workflow/schoolInvoiceHtml01) ← שמירה ב־Drive ← משלוח מבוקר. ניסיון חוזר משתמש באותו מספר.",
-        "width": 800,
+        "width": 1580,
         "height": 200,
         "color": 4
       }
+    },
+    {
+      "id": "baf0b423-0b3e-5062-a4ef-19da6a53eab8",
+      "name": "התאמת מלאי לביטולים ולשינויים באיירטייבל",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1250,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolStockSync29"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "leaseOwner": "={{ $('תפיסת כותב יחיד למסמכים').first().json.leaseOwner }}"
+          },
+          "schema": [
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -269,6 +310,17 @@
       ]
     },
     "בחירה ועיבוד של מסמך אחד": {
+      "main": [
+        [
+          {
+            "node": "התאמת מלאי לביטולים ולשינויים באיירטייבל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "התאמת מלאי לביטולים ולשינויים באיירטייבל": {
       "main": [
         [
           {

@@ -54,7 +54,7 @@
           ]
         },
         "returnAll": false,
-        "limit": 2
+        "limit": 25
       },
       "alwaysOutputData": true
     },

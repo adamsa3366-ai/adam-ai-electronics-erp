@@ -1,0 +1,315 @@
+{
+  "name": "ERP • מענה אחד בתוך שרשור הניסיון",
+  "nodes": [
+    {
+      "id": "bfb8b0f5-67c7-514c-9481-54111e36965d",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "message",
+              "type": "object"
+            },
+            {
+              "name": "job",
+              "type": "object"
+            },
+            {
+              "name": "plan",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "034acf7a-10a6-50bb-83a5-399964559205",
+      "name": "וידוא מזהי הודעה ושרשור ב־Gmail",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://gmail.googleapis.com/gmail/v1/users/me/messages/'+$json.message.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "options": {
+          "timeout": 20000
+        },
+        "sendQuery": true,
+        "specifyQuery": "json",
+        "jsonQuery": "{\"format\": \"metadata\"}"
+      }
+    },
+    {
+      "id": "5ab01759-e1fe-5216-b39e-77dd2685199a",
+      "name": "הודעה נכנסת לשרשור המאומת",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.id===$('קבלת קלט מתהליך מורשה').first().json.message.id && $json.threadId===$('קבלת קלט מתהליך מורשה').first().json.job.gmailThreadId && $json.labelIds?.includes('INBOX') && !$json.labelIds?.includes('SENT') && /^<[^<>\\s@]+@[^<>\\s@]+>$/.test(String($json.payload?.headers?.find(h=>h.name.toLowerCase()==='message-id')?.value ?? '').trim()) && $json.threadId==='REPLACE_APPROVED_THREAD' && $('קבלת קלט מתהליך מורשה').first().json.job.jobKey==='LEAD-REPLACE_APPROVED_LEAD-2' && !($json.payload?.headers??[]).some(h=>h.name.toLowerCase()==='auto-submitted' && h.value.toLowerCase()!=='no') }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "28c35e06-e861-563f-aa29-80f674cd1d26",
+      "name": "ניסוח לפי הצורך והתקציב",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolConv26ce4d1fText"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "message": "={{ $('קבלת קלט מתהליך מורשה').first().json.message }}"
+          },
+          "schema": [
+            {
+              "id": "message",
+              "displayName": "message",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "4a70afbc-43d9-5316-ad77-c5f1b06ecd55",
+      "name": "שמירת ניסיון מענה לפני השליחה",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_SALES_DELIVERY"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "jobKey",
+              "condition": "eq",
+              "keyValue": "={{ 'sales-reply-'+($('קבלת קלט מתהליך מורשה').first().json.message.id) }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "jobKey": "={{ 'sales-reply-'+($('קבלת קלט מתהליך מורשה').first().json.message.id) }}",
+            "stage": "cancelled",
+            "gmailThreadId": "={{ $('קבלת קלט מתהליך מורשה').first().json.job.gmailThreadId }}",
+            "leadId": "LEAD-REPLACE_APPROVED_LEAD",
+            "leadRecordId": "REPLACE_APPROVED_LEAD_RECORD",
+            "lastError": "REPLY_RESERVED"
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "42d4165b-7355-5ae1-a8cd-841744d97bd7",
+      "name": "שליחת תשובה אחת לאותה כתובת ובאותו שרשור",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({threadId:$('קבלת קלט מתהליך מורשה').first().json.job.gmailThreadId,raw:('To: '+\"customer@example.invalid\"+'\\r\\nSubject: Re: =?UTF-8?B?'+\"[\\u05d1\\u05d3\\u05d9\\u05e7\\u05ea \\u05de\\u05e2\\u05e8\\u05db\\u05ea] \\u05d4\\u05d9\\u05db\\u05e8\\u05d5\\u05ea\".base64Encode()+'?=\\r\\n'+\" | Adam AI Electronics | AAI-SALES-LEAD-REPLACE_APPROVED_LEAD-2\"+'\\r\\nIn-Reply-To: '+(String($('וידוא מזהי הודעה ושרשור ב־Gmail').first().json.payload?.headers?.find(h=>h.name.toLowerCase()==='message-id')?.value ?? '').trim())+'\\r\\nReferences: '+(String($('וידוא מזהי הודעה ושרשור ב־Gmail').first().json.payload?.headers?.find(h=>h.name.toLowerCase()==='message-id')?.value ?? '').trim())+'\\r\\nMIME-Version: 1.0\\r\\nContent-Type: text/html; charset=UTF-8\\r\\nContent-Transfer-Encoding: base64\\r\\n\\r\\n'+($('ניסוח לפי הצורך והתקציב').first().json.body).base64Encode().match(/.{1,76}/g).join('\\r\\n')).base64Encode().replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')}) }}"
+      }
+    },
+    {
+      "id": "c214895c-8350-599c-a148-d31dfc693d36",
+      "name": "רישום מזהה התשובה שאושרה",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1800,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_SALES_DELIVERY"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "jobKey",
+              "condition": "eq",
+              "keyValue": "={{ 'sales-reply-'+($('קבלת קלט מתהליך מורשה').first().json.message.id) }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "gmailMessageId": "={{ $json.id }}",
+            "sentAt": "={{ $now.toUTC().toISO() }}",
+            "lastError": ""
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3f1c34e0-96d9-5b49-9ab9-55d48c9ab257",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## ERP • מענה אחד בתוך שרשור הניסיון\nנמען קבוע, אסמכתת הודעה נכנסת במסד, וללא ניסיון שליחה חוזר בעת חוסר ודאות.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "וידוא מזהי הודעה ושרשור ב־Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "וידוא מזהי הודעה ושרשור ב־Gmail": {
+      "main": [
+        [
+          {
+            "node": "הודעה נכנסת לשרשור המאומת",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הודעה נכנסת לשרשור המאומת": {
+      "main": [
+        [
+          {
+            "node": "ניסוח לפי הצורך והתקציב",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ניסוח לפי הצורך והתקציב": {
+      "main": [
+        [
+          {
+            "node": "שמירת ניסיון מענה לפני השליחה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שמירת ניסיון מענה לפני השליחה": {
+      "main": [
+        [
+          {
+            "node": "שליחת תשובה אחת לאותה כתובת ובאותו שרשור",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שליחת תשובה אחת לאותה כתובת ובאותו שרשור": {
+      "main": [
+        [
+          {
+            "node": "רישום מזהה התשובה שאושרה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolConv26ce4d1fSend",
+  "active": false
+}

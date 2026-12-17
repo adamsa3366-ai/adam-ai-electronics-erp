@@ -1,0 +1,275 @@
+{
+  "name": "ERP • זיהוי הזמנה לפי חשבונית מאומתת",
+  "nodes": [
+    {
+      "id": "45ec1b92-bad3-586f-85f2-7d148e65bc9b",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        100,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "photo",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2b871c6b-ec88-55e9-b005-b15a20412fbc",
+      "name": "אימות חשבונית לפי מספר המסמך",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        350,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Invoices"
+        },
+        "filterByFormula": "={{ /^\\d{4,8}$/.test($json.photo.invoice)?'{InvoiceNumber}='+JSON.stringify($json.photo.invoice):'FALSE()' }}",
+        "returnAll": false,
+        "limit": 2,
+        "options": {
+          "fields": [
+            "InvoiceId",
+            "OrderId",
+            "InvoiceNumber",
+            "Status",
+            "Currency",
+            "Total"
+          ]
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "208d9b28-f8de-5ee5-ab04-9e2085622154",
+      "name": "בדיקת התאמה יחידה",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        610,
+        300
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "matches",
+        "options": {}
+      }
+    },
+    {
+      "id": "21539474-8eb6-55c0-a21d-85213e32a9d3",
+      "name": "הצלבת מספר הזמנה וסכום מול Airtable",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        870,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Orders"
+        },
+        "filterByFormula": "={{ ((photo,docs)=>{\n const i=docs.length===1?docs[0].fields:null;\n const checks=[];\n if(photo.invoice){\n  if(!i || !i.OrderId || i.InvoiceNumber!==photo.invoice || !['paid','issued'].includes(i.Status) || i.Currency!=='ILS' || !Number.isFinite(i.Total) ||\n    (photo.agorot<0 && !photo.order) || (photo.agorot>=0 && Math.round(i.Total*100)!==photo.agorot))return 'FALSE()';\n  checks.push('{OrderId}='+JSON.stringify(i.OrderId),'{InvoiceId}='+JSON.stringify(i.InvoiceId));\n }\n if(/^\\d{9}$/.test(photo.order))checks.push('{OrderNumber}='+JSON.stringify(photo.order));\n else if(/^ORDER-(?:GUEST-)?[A-F0-9]{24}$/.test(photo.order))checks.push('UPPER({OrderId})='+JSON.stringify(photo.order));\n else if(/^AAI-DEMO-[A-F0-9]{12}$/.test(photo.order))checks.push('UPPER(RIGHT({OrderId},12))='+JSON.stringify(photo.order.slice(-12)));\n if(!checks.length)return 'FALSE()';\n if(photo.agorot>=0)checks.push('ROUND({Total}*100,0)='+String(photo.agorot));\n return checks.length===1?checks[0]:'AND('+checks.join(',')+')';\n})($('קבלת קלט מתהליך מורשה').first().json.photo,$json.matches) }}",
+        "returnAll": false,
+        "limit": 2,
+        "options": {
+          "fields": [
+            "OrderId",
+            "OrderNumber",
+            "InvoiceId",
+            "Total",
+            "Status",
+            "LineItemsJson"
+          ]
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "6f735e5f-a365-5c92-89c8-593d5bf1831d",
+      "name": "הזמנה אחת בלבד",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1140,
+        300
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "matches",
+        "options": {}
+      }
+    },
+    {
+      "id": "b406cd2c-0c33-507b-b929-f9b550bf7d9d",
+      "name": "בדיקת מצב משלוח",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1410,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Shipments"
+        },
+        "filterByFormula": "={{ $json.matches.length===1 && $json.matches[0].fields?.OrderId ? '{OrderId}='+JSON.stringify($json.matches[0].fields.OrderId) : 'FALSE()' }}",
+        "returnAll": false,
+        "limit": 1,
+        "options": {
+          "fields": [
+            "OrderId",
+            "Status"
+          ]
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "d5833bfb-064a-5428-8685-0f196a3a3cc6",
+      "name": "החזרת פריטים וסטטוס ללא פרטים אישיים",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1670,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "output",
+              "name": "output",
+              "type": "string",
+              "value": "={{ ((photo,docs,orders,shipment)=>{\n const i=docs.length===1?docs[0].fields:null;\n const o=orders.length===1?orders[0].fields:null;\n const failed='לא הצלחתי לאמת את ההזמנה. אפשר לשלוח צילום חד של החשבונית המלאה, כולל מספר המסמך והסכום, או לכתוב את מספר ההזמנה בן תשע הספרות.';\n if(!o || !/^\\d{9}$/.test(o.OrderNumber)|| !o.OrderId || (photo.order && ![o.OrderNumber,o.OrderId.toUpperCase(),'AAI-DEMO-'+o.OrderId.slice(-12).toUpperCase()].includes(photo.order)) || (photo.agorot>=0 && Math.round(o.Total*100)!==photo.agorot))return failed;\n const verified=photo.invoice && i && i.InvoiceNumber===photo.invoice && i.InvoiceId===o.InvoiceId && i.OrderId===o.OrderId && photo.agorot>=0 && photo.agorot===Math.round(i.Total*100);\n if(photo.invoice && !verified && !(photo.order && photo.agorot<0 && i?.OrderId===o.OrderId && i?.InvoiceId===o.InvoiceId))return failed;\n const pickup=o.OrderId.startsWith('ORDER-GUEST-');\n const status=['cancelled','canceled','refunded'].includes(o.Status)?'cancelled':!pickup && shipment?.OrderId===o.OrderId && shipment.Status?shipment.Status:o.Status;\n const description=({new:'ההזמנה נקלטה',pending_payment:'ממתינה לתשלום',paid:'ההזמנה אושרה',processing:'בטיפול',label_created:'נוצרה תווית משלוח. טרם התקבל אישור מסירה לשליח',shipped:'המשלוח יצא לדרך',in_transit:'המשלוח בדרך',out_for_delivery:'יצא למסירה',delivered:'נמסרה',ready_for_pickup:'מוכנה לאיסוף',cancelled:'ההזמנה בוטלה'})[status] || 'אין עדכון על המסירה';\n const lines=['מספר הזמנה '+o.OrderNumber+(pickup?' · איסוף עצמי':'')];\n if(verified){\n  lines.push('חשבונית '+i.InvoiceNumber+' · '+Number(i.Total).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₪');\n  let items=[];try{items=JSON.parse(o.LineItemsJson);}catch{}\n  if(Array.isArray(items))for(const item of items.slice(0,5)){\n   if(typeof item?.Name==='string' && Number.isInteger(item.Quantity) && item.Quantity>0)lines.push(item.Quantity+' × '+item.Name.slice(0,92));\n  }\n }\n lines.push(description);\n if(photo.cancellation && status!=='cancelled')lines.push('לביטול יש לפנות לנציג ולציין את המספר שמופיע כאן. לא בוצעו ביטול או זיכוי בשיחה זו.');\n else if(!['cancelled','delivered','ready_for_pickup'].includes(status))lines.push(pickup?'טרם התקבל מועד לאיסוף.':'טרם התקבל מועד מסירה מאומת.');\n return lines.join('\\n');\n})($('קבלת קלט מתהליך מורשה').first().json.photo,$('בדיקת התאמה יחידה').first().json.matches,$('הזמנה אחת בלבד').first().json.matches,$json.fields) }}"
+            },
+            {
+              "name": "verifiedOrderNumber",
+              "type": "string",
+              "id": "verifiedOrderNumber",
+              "value": "={{ ((photo,docs,orders,shipment)=>{\n const i=docs.length===1?docs[0].fields:null;\n const o=orders.length===1?orders[0].fields:null;\n const failed='לא הצלחתי לאמת את ההזמנה. אפשר לשלוח צילום חד של החשבונית המלאה, כולל מספר המסמך והסכום, או לכתוב את מספר ההזמנה בן תשע הספרות.';\n if(!o || !/^\\d{9}$/.test(o.OrderNumber)|| !o.OrderId || (photo.order && ![o.OrderNumber,o.OrderId.toUpperCase(),'AAI-DEMO-'+o.OrderId.slice(-12).toUpperCase()].includes(photo.order)) || (photo.agorot>=0 && Math.round(o.Total*100)!==photo.agorot))return '';\n const verified=photo.invoice && i && i.InvoiceNumber===photo.invoice && i.InvoiceId===o.InvoiceId && i.OrderId===o.OrderId && photo.agorot>=0 && photo.agorot===Math.round(i.Total*100);\n if(photo.invoice && !verified && !(photo.order && photo.agorot<0 && i?.OrderId===o.OrderId && i?.InvoiceId===o.InvoiceId))return '';\n return String(o.OrderNumber);\n})($('קבלת קלט מתהליך מורשה').first().json.photo,$('בדיקת התאמה יחידה').first().json.matches,$('הזמנה אחת בלבד').first().json.matches,$json.fields) }}"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "אימות חשבונית לפי מספר המסמך",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "אימות חשבונית לפי מספר המסמך": {
+      "main": [
+        [
+          {
+            "node": "בדיקת התאמה יחידה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בדיקת התאמה יחידה": {
+      "main": [
+        [
+          {
+            "node": "הצלבת מספר הזמנה וסכום מול Airtable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הצלבת מספר הזמנה וסכום מול Airtable": {
+      "main": [
+        [
+          {
+            "node": "הזמנה אחת בלבד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הזמנה אחת בלבד": {
+      "main": [
+        [
+          {
+            "node": "בדיקת מצב משלוח",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בדיקת מצב משלוח": {
+      "main": [
+        [
+          {
+            "node": "החזרת פריטים וסטטוס ללא פרטים אישיים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "id": "schoolPhotoMatch26",
+  "active": false
+}

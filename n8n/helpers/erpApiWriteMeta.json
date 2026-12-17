@@ -168,7 +168,7 @@
               "id": "businessId",
               "name": "businessId",
               "type": "string",
-              "value": "={{ $json.request.action==='create'?{\"Customers\":\"CUST-\",\"Leads\":\"LEAD-\",\"Tasks\":\"TASK-\",\"Orders\":\"ORDER-\",\"Invoices\":\"INV-\"}[$json.request.table]+$json.businessHash.slice(0,24):$json.request.id }}"
+              "value": "={{ $json.request.action==='create'?{\"Customers\":\"CUST-\",\"Leads\":\"LEAD-\",\"Tasks\":\"TASK-\",\"Orders\":(/^guest-[0-9a-f]{64}$/.test($json.request.idempotencyKey) && $json.request.payload?.Checkout?.DemoConsent===true ? 'ORDER-GUEST-' : 'ORDER-'),\"Invoices\":\"INV-\"}[$json.request.table]+$json.businessHash.slice(0,24):$json.request.id }}"
             },
             {
               "id": "table",
@@ -191,7 +191,7 @@
       ],
       "parameters": {
         "content": "## ERP • חתימות בקשה ומזהה עסקי קבוע\nקלט אחרי אימות הטופס, תחת נעילה. SHA256 במודול Crypto, ללא מודל. אותו idempotencyKey לאותה פעולה/טבלה מקבל זהות קבועה; hash נפרד מזהה שינוי תוכן. מזהה חשבונית נגזר מהזמנה וסוג, ללא תלות במפתח חדש; InvoiceNumber אינו מוקצה כאן. אין פרטי טופס בטבלה התפעולית.",
-        "width": 580,
+        "width": 1580,
         "height": 200
       }
     }

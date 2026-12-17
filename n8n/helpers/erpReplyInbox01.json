@@ -23,8 +23,8 @@
       }
     },
     {
-      "id": "e8251d7c-51a3-5f58-a303-0a9d784b3a5c",
-      "name": "קריאת מזהי פניות שלא נקראו עם עימוד מוגבל",
+      "id": "376b5adb-20ee-5407-b022-31c410d209d3",
+      "name": "קריאת מזהי תשובות לפניות עם עימוד מוגבל",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
@@ -60,7 +60,7 @@
         },
         "sendQuery": true,
         "specifyQuery": "json",
-        "jsonQuery": "{\"q\": \"in:inbox is:unread subject:\\\"AAI-SALES-\\\"\", \"maxResults\": 100}"
+        "jsonQuery": "={{ JSON.stringify({q:'in:inbox subject:\"AAI-SALES-\" {is:unread (from:customer@example.invalid subject:\"AAI-SALES-LEAD-REPLACE_APPROVED_LEAD-2\" after:' + Math.floor($now.minus({minutes:90}).toSeconds()) + ')}',maxResults:100}) }}"
       }
     },
     {
@@ -155,7 +155,7 @@
         20
       ],
       "parameters": {
-        "content": "## ERP • איתור תשובות פנייה בכל עמודי התור\nקורא רק INBOX unread עם אסמכתת הפרויקט, ללא גוף פרטי של מיילים אחרים. עד 5 עמודים/500 הודעות; חריגה גלויה במקום תוצאה חלקית. אין מודל.",
+        "content": "## ERP • איתור תשובות פנייה בכל עמודי התור\nמזהים בלבד מתיבת הדואר הנכנס עם אסמכתת הפנייה. נבדקות הודעות שלא נקראו וגם תשובות מ־90 הדקות האחרונות לפנייה המאושרת בלבד. לפני מענה נבדקים שולח, שרשור וכפילות לפי מזהה ההודעה. עד 5 עמודים ו־500 הודעות.",
         "width": 580,
         "height": 200
       }
@@ -166,14 +166,14 @@
       "main": [
         [
           {
-            "node": "קריאת מזהי פניות שלא נקראו עם עימוד מוגבל",
+            "node": "קריאת מזהי תשובות לפניות עם עימוד מוגבל",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "קריאת מזהי פניות שלא נקראו עם עימוד מוגבל": {
+    "קריאת מזהי תשובות לפניות עם עימוד מוגבל": {
       "main": [
         [
           {

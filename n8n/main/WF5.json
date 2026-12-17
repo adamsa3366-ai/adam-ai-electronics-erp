@@ -38,7 +38,7 @@
           "combinator": "and",
           "conditions": [
             {
-              "leftValue": "={{ typeof $json.message?.text === 'string' && $json.message.text.trim().length > 0 && $json.message.text.length <= 4000 && $json.message.from?.is_bot !== true && $json.message.chat?.type === 'private' }}",
+              "leftValue": "={{ ((m)=>m?.chat?.type==='private' && m.from?.is_bot===false && m.chat.id===m.from.id && !!((typeof m.text==='string' && m.text.trim() && m.text.length<=4000) || m.photo?.length || m.document || m.caption?.trim()))($json.message) }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
@@ -50,8 +50,8 @@
       }
     },
     {
-      "id": "eb0a6ea8-cdd1-5a00-89fd-c27ec69cb006",
-      "name": "סוכן שירות • AI Agent",
+      "id": "824d9c47-7afe-5c10-b70a-736f9a58371a",
+      "name": "סוכן שירות • AI Agent וקריאת חשבונית",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
@@ -63,14 +63,16 @@
         "workflowId": {
           "__rl": true,
           "mode": "id",
-          "value": "schoolServiceAgent"
+          "value": "schoolServiceMem29"
         },
         "mode": "each",
         "workflowInputs": {
           "mappingMode": "defineBelow",
           "value": {
-            "question": "={{ $json.message.text }}",
-            "sessionId": "={{ 'telegram-service:' + String($json.message.chat.id) }}"
+            "question": "={{ ($json.message.text || $json.message.caption || 'צורף קובץ שאינו זמין לקריאה. נא לבקש צילום חשבונית ברור כקובץ תמונה.').trim().slice(0,4000) }}",
+            "sessionId": "={{ 'telegram-service:' + String($json.message.chat.id) }}",
+            "fileId": "={{ ((m)=>{const file=m.photo?.slice(-1)[0] || (/^image\\/(jpeg|png|webp)$/i.test(m.document?.mime_type||'')?m.document:null);return file && (file.file_size||0)<=10000000 ? file.file_id : ''})($json.message) }}",
+            "messageId": "={{ $json.message.message_id }}"
           },
           "schema": [
             {
@@ -85,6 +87,22 @@
               "id": "sessionId",
               "displayName": "sessionId",
               "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fileId",
+              "displayName": "fileId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "messageId",
+              "displayName": "messageId",
+              "type": "number",
               "required": true,
               "defaultMatch": false,
               "canBeUsedToMatch": true
@@ -108,7 +126,7 @@
       "parameters": {
         "resource": "message",
         "operation": "sendMessage",
-        "chatId": "={{ String($(\"הודעה לבוט שירות לקוחות\").item.json.message.chat.id) }}",
+        "chatId": "={{ String($(\"הודעה לבוט שירות לקוחות\").first().json.message.chat.id) }}",
         "text": "={{ String($json.output ?? 'לא ניתן להשלים מענה כעת.').slice(0,3900).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;') }}",
         "additionalFields": {
           "appendAttribution": false,
@@ -128,7 +146,7 @@
       ],
       "parameters": {
         "content": "## WF5 • שירות לקוחות בטלגרם\nהודעה פרטית ← בדיקת קלט ← [סוכן שירות AI Agent](/workflow/schoolServiceAgent) ← אימות תמונה ← תשובה לאותה שיחה. תמונה נשלחת רק אם אומתה.",
-        "width": 800,
+        "width": 1580,
         "height": 200,
         "color": 4
       }
@@ -154,7 +172,7 @@
           "mappingMode": "defineBelow",
           "value": {
             "output": "={{ $json.output }}",
-            "question": "={{ $('הודעה לבוט שירות לקוחות').first().json.message.text }}"
+            "question": "={{ ((m)=>m.photo || m.document?'':(m.text ?? ''))($('הודעה לבוט שירות לקוחות').first().json.message) }}"
           },
           "schema": [
             {
@@ -247,14 +265,14 @@
       "main": [
         [
           {
-            "node": "סוכן שירות • AI Agent",
+            "node": "סוכן שירות • AI Agent וקריאת חשבונית",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "סוכן שירות • AI Agent": {
+    "סוכן שירות • AI Agent וקריאת חשבונית": {
       "main": [
         [
           {

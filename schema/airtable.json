@@ -55,7 +55,8 @@
       "DataOrigin": "singleLineText",
       "WarrantyMonths": "number",
       "UpdatedAt": "dateTime",
-      "Version": "number"
+      "Version": "number",
+      "AppliedSoldQuantity": "number"
     }
   },
   "Orders": {

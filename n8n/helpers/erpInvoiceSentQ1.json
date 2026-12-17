@@ -51,7 +51,7 @@
           "mappingMode": "defineBelow",
           "value": {
             "recipient": "={{ $('קבלת קלט מתהליך מורשה').first().json.document.CustomerEmail }}",
-            "subject": "={{ ($('קבלת קלט מתהליך מורשה').first().json.document.InvoiceId.startsWith('TEST-')?'[בדיקת מערכת] ':'')+'מסמך '+$('קבלת קלט מתהליך מורשה').first().json.document.InvoiceNumber+' | Adam AI Electronics | אסמכתה AAI-'+$('קבלת קלט מתהליך מורשה').first().json.document.InvoiceId }}",
+            "subject": "={{ ($('קבלת קלט מתהליך מורשה').first().json.document.InvoiceId.startsWith('TEST-')?'[בדיקת מערכת] ':'')+($('קבלת קלט מתהליך מורשה').first().json.document.PaidOrder?'חשבונית מס/קבלה':'מסמך')+' '+$('קבלת קלט מתהליך מורשה').first().json.document.InvoiceNumber+($('קבלת קלט מתהליך מורשה').first().json.document.OrderNumber?' · מספר הזמנה '+String($('קבלת קלט מתהליך מורשה').first().json.document.OrderNumber).replace(/[^A-Za-z0-9-]/g,''):'')+' | Adam AI Electronics | אסמכתה AAI-'+$('קבלת קלט מתהליך מורשה').first().json.document.InvoiceId }}",
             "marker": "={{ 'AAI-'+$('קבלת קלט מתהליך מורשה').first().json.document.InvoiceId }}"
           },
           "schema": [
@@ -184,7 +184,7 @@
       ],
       "parameters": {
         "content": "## ERP • בירור חשבונית בנשלחו\nקורא את כל מועמדי האסמכתה ומאמת נושא ונמען מדויקים לפני שמירת messageId. תשובות באותו שרשור אינן גורמות לכפילות או לחסימת שחזור תקין. אין שליחה.",
-        "width": 580,
+        "width": 1580,
         "height": 200
       }
     }

@@ -1,0 +1,371 @@
+{
+  "name": "ERP • שירות לקוחות • קריאת חשבונית או שאלה",
+  "nodes": [
+    {
+      "id": "9c51dc0c-e717-5489-8675-42b306ca5b38",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        100,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "question",
+              "type": "string"
+            },
+            {
+              "name": "sessionId",
+              "type": "string"
+            },
+            {
+              "name": "fileId",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "85a6a5e5-c82a-5760-97cf-0309fa2c68a3",
+      "name": "התקבל צילום בשיחה פרטית",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        330,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ /^[A-Za-z0-9_-]{10,512}$/.test($json.fileId||'') && /^(telegram-service|test):[A-Za-z0-9_-]+$/.test($json.sessionId||'') }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "98caa825-8467-51aa-b069-db00ddb1da26",
+      "name": "פענוח צילום חשבונית",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        580,
+        130
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolReadPhoto27"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fileId": "={{ $json.fileId }}",
+            "question": "={{ $json.question }}",
+            "previous": "={{ {attempt:0} }}"
+          },
+          "schema": [
+            {
+              "id": "fileId",
+              "displayName": "fileId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "question",
+              "displayName": "question",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "previous",
+              "displayName": "previous",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "4907068c-1303-56c3-90e7-b40d2ff84c71",
+      "name": "זוהתה הזמנה או חשבונית עם סכום",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        840,
+        130
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ !!($json.photo?.order || ($json.photo?.invoice && $json.photo.agorot>=0)) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "cefb65cd-f1d9-52a2-b3a8-d4ee0adecb3b",
+      "name": "ניסיון נוסף רק כשחסר מידע",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1100,
+        305
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolReadPhoto27"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fileId": "={{ $('קבלת קלט מתהליך מורשה').first().json.fileId }}",
+            "question": "={{ $('קבלת קלט מתהליך מורשה').first().json.question }}",
+            "previous": "={{ {...$json.photo,attempt:1} }}"
+          },
+          "schema": [
+            {
+              "id": "fileId",
+              "displayName": "fileId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "question",
+              "displayName": "question",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "previous",
+              "displayName": "previous",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "cab425f7-980a-5dba-99f2-5994015130b2",
+      "name": "איתור הזמנה ופרטי משלוח מאומתים",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1380,
+        100
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolPhotoMatch26"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "photo": "={{ $json.photo }}"
+          },
+          "schema": [
+            {
+              "id": "photo",
+              "displayName": "photo",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "4748424b-e763-5ff7-b624-a6f3a3b67800",
+      "name": "AI Agent • שירות ובירור בטקסט",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        600,
+        485
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolServiceOrder1"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "question": "={{ $json.question }}",
+            "sessionId": "={{ $json.sessionId }}"
+          },
+          "schema": [
+            {
+              "id": "question",
+              "displayName": "question",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sessionId",
+              "displayName": "sessionId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "התקבל צילום בשיחה פרטית",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "התקבל צילום בשיחה פרטית": {
+      "main": [
+        [
+          {
+            "node": "פענוח צילום חשבונית",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent • שירות ובירור בטקסט",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "פענוח צילום חשבונית": {
+      "main": [
+        [
+          {
+            "node": "זוהתה הזמנה או חשבונית עם סכום",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "זוהתה הזמנה או חשבונית עם סכום": {
+      "main": [
+        [
+          {
+            "node": "איתור הזמנה ופרטי משלוח מאומתים",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ניסיון נוסף רק כשחסר מידע",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ניסיון נוסף רק כשחסר מידע": {
+      "main": [
+        [
+          {
+            "node": "איתור הזמנה ופרטי משלוח מאומתים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "id": "schoolVisionRoute26",
+  "active": false
+}

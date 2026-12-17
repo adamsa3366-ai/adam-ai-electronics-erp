@@ -74,8 +74,8 @@
       }
     },
     {
-      "id": "8fe73a8a-e4c6-5965-a3ee-b35ae6ac8f8e",
-      "name": "אישור תשלום מדומה בלבד",
+      "id": "129a9673-5d4e-54f0-a4b1-5208cce8d764",
+      "name": "אישור תשלום ועדכון המלאי",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
@@ -87,7 +87,7 @@
         "workflowId": {
           "__rl": true,
           "mode": "id",
-          "value": "schoolDemoPay0001"
+          "value": "schoolPaidStock29"
         },
         "mode": "each",
         "workflowInputs": {
@@ -188,7 +188,7 @@
           "mappingMode": "defineBelow",
           "value": {
             "shipment": "={{ $('יצירת משלוח דמו קבוע').first().json }}",
-            "payment": "={{ $('אישור תשלום מדומה בלבד').first().json }}",
+            "payment": "={{ $('אישור תשלום ועדכון המלאי').first().json }}",
             "invoice": "={{ $json }}"
           },
           "schema": [
@@ -244,7 +244,7 @@
           "mappingMode": "defineBelow",
           "value": {
             "context": "={{ $('קבלת קלט מתהליך מורשה').first().json.context }}",
-            "order": "={{ $('אישור תשלום מדומה בלבד').first().json.data }}",
+            "order": "={{ $('אישור תשלום ועדכון המלאי').first().json.data }}",
             "shipment": "={{ $('יצירת משלוח דמו קבוע').first().json.data }}",
             "invoiceId": "={{ $('העברה אוטומטית לחשבונית לימודית').first().json.data.fields.InvoiceId }}"
           },
@@ -358,7 +358,7 @@
       ],
       "parameters": {
         "content": "## ERP • קופת דמו מלאה עד אישור במייל\nכל השלבים תחת אותה נעילה ויומן חיצוני. ShipmentId ואסמכתת דמו קבועים; אין סליקה אמיתית. חשבונית נכנסת ל־WF8, ואישור הזמנה נשלח בנפרד. כשל ביניים משאיר בקשה לא מושלמת לשחזור באותו מפתח.",
-        "width": 580,
+        "width": 1580,
         "height": 200
       }
     }
@@ -379,14 +379,14 @@
       "main": [
         [
           {
-            "node": "אישור תשלום מדומה בלבד",
+            "node": "אישור תשלום ועדכון המלאי",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "אישור תשלום מדומה בלבד": {
+    "אישור תשלום ועדכון המלאי": {
       "main": [
         [
           {

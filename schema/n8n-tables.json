@@ -55,5 +55,14 @@
       "sentAt": "string",
       "lastError": "string"
     }
+  },
+  {
+    "name": "ERP Service Order Memory",
+    "columns": {
+      "chatKey": "string",
+      "orderNumber": "string",
+      "validUntil": "number",
+      "messageId": "number"
+    }
   }
 ]

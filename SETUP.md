@@ -5,7 +5,7 @@
 ### נתונים
 
 1. צרו את טבלאות [Airtable](schema/airtable.json). השמות רגישים לאיות. שדות Created הם Created time, הסטטוסים טקסט ומפתחות זרים הם מזהי עסק בטקסט. הוסיפו מוצרי ניסיון עם מזהים ייחודיים, מחיר ברוטו, מלאי ו־IsSynthetic כבוי. [דוגמת הקטלוג](data/real-catalog/expanded-products.json) כוללת מחירים מתוארכים. המלאי בפרויקט מדומה.
-2. צרו ארבע [טבלאות n8n](schema/n8n-tables.json) ליומנים ולנעילה. בסביבה ריקה בלבד הוסיפו ל־ERP Operations Locks את [שורת הפתיחה](schema/lock-initial.json). אין לאפס את המונה בסביבה קיימת.
+2. צרו חמש [טבלאות n8n](schema/n8n-tables.json) ליומנים, לזיכרון השיחה ולנעילה. בסביבה ריקה בלבד הוסיפו ל־ERP Operations Locks את [שורת הפתיחה](schema/lock-initial.json). אין לאפס את המונה בסביבה קיימת.
 
 ### הגדרות מקומיות
 
@@ -14,8 +14,8 @@
 | ערך | מקור |
 |---|---|
 | REPLACE_AIRTABLE_BASE ו־REPLACE_TABLE_* | מזהה הבסיס ומזהי הטבלאות, כולל ביטויים של בקשות HTTP |
-| REPLACE_ERP_* | מזהי ארבע טבלאות התפעול לפי השם |
-| REPLACE_OWNER_CHAT_ID | מזהה בעלים מאומת בבוט המנהל. ודאו התאמה לשולח וגם לשיחה הפרטית |
+| REPLACE_ERP_* | מזהי חמש טבלאות התפעול לפי השם |
+| REPLACE_OWNER_CHAT_ID ו־REPLACE_ADDITIONAL_OWNER_CHAT_ID | מזהה בעלים מאומת בבוט המנהל. ודאו התאמה לשולח וגם לשיחה הפרטית |
 | REPLACE_BASE44_OWNER_ID | מזהה המשתמש המורשה באפליקציה החדשה וב־WF13 |
 | REPLACE_DRIVE_FOLDER | תיקיית Drive פרטית של חשבון הבדיקה |
 | owner@example.invalid ו־CUST-DEMO-OWNER | תיבת בדיקה שבשליטתכם ולקוח דמו תואם. ברירת המחדל אינה נמען פעיל |
@@ -28,7 +28,13 @@
 
 ### אפליקציה
 
-הקוד בתיקיית base44 מיועד לפרויקט TanStack Start ב־Base44. הגדירו גישה פרטית והזדהות. בשרת הגדירו ERP_API_URL לכתובת Production של WF13 המסתיימת ב־/webhook/school-erp-api-v1 ואת ERP_API_KEY לאותו סוד של Header Auth. השאירו ERP_USE_RUNTIME_ENDPOINT כבוי. אין צורך ב־REPLACE_RUNTIME_RECORD במסלול הישיר. ממסר הניסוי הפרטי הושמט. אין להכניס PAT לדפדפן.
+הקוד בתיקיית base44 מיועד לפרויקט TanStack Start ב־Base44. החנות מיועדת לגלישה ללא זיהוי. ניהול הנתונים החיים דורש זיהוי בעלים. הגדירו סוד STORE_LINK_KEY לקישורים אישיים. בשרת הגדירו ERP_API_URL לכתובת Production של WF13 המסתיימת ב־/webhook/school-erp-api-v1 ואת ERP_API_KEY לאותו סוד של Header Auth. השאירו ERP_USE_RUNTIME_ENDPOINT כבוי. אין צורך ב־REPLACE_RUNTIME_RECORD במסלול הישיר. ממסר הניסוי הפרטי הושמט. אין להכניס PAT לדפדפן.
 
 לפני שליחה אמיתית בדקו דחיית משתמש לא מורשה, מסמך שגוי וליד חסום. קיום קישור HTML אינו אישור תשלום.
 
+
+### הפעלה מבוקרת
+
+- הגדירו בדפי המכירה את כתובת החנות שלכם במקום https://store.example.invalid. החליפו את customer@example.invalid ואת REPLACE_APPROVED_LEAD, REPLACE_APPROVED_THREAD ו־REPLACE_APPROVED_LEAD_RECORD רק בערכים של שרשור בדיקה מורשה. השאירו שליחה כבויה עד לאימות.
+- בטבלת Products הגדירו AppliedSoldQuantity כמספר שלם. במערכת חדשה הזינו מלאי פתיחה. אם כבר נוכו יחידות לפני הייבוא, אתחלו את השדה לפי הכמות שכבר נוכתה כדי למנוע הפחתה כפולה. אישור תשלום מעדכן מלאי וביטול באמצעות Orders.Status בערך cancelled נבדק בכל דקה דרך WF8. אל תמחקו הזמנות.
+- טבלת ERP Service Order Memory מפרידה בין שיחות פרטיות. מספר הזמנה מאומת תקף לשאלות המשך במשך יממה. התהליך אינו מבטל עסקה מתוך הודעת טלגרם.

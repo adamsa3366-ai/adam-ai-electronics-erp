@@ -27,8 +27,8 @@
       }
     },
     {
-      "id": "8d7dfb49-67be-577f-a03f-e47ad91d8172",
-      "name": "קריאת כל החשבוניות לדוח",
+      "id": "fd4e962f-9d99-579e-8177-3c79fb80d452",
+      "name": "חשבוניות שנוצרו בתקופה לפי שעון ישראל",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.2,
       "position": [
@@ -49,9 +49,19 @@
           "mode": "id",
           "value": "REPLACE_TABLE_Invoices"
         },
-        "filterByFormula": "",
+        "filterByFormula": "={{ \"AND(NOT(IS_BEFORE({Created},DATETIME_PARSE('\"+DateTime.fromISO($('קבלת קלט מתהליך מורשה').first().json.periodStart,{zone:'Asia/Jerusalem'}).startOf('day').toUTC().toISO()+\"'))),IS_BEFORE({Created},DATETIME_PARSE('\"+DateTime.fromISO($('קבלת קלט מתהליך מורשה').first().json.periodEnd,{zone:'Asia/Jerusalem'}).startOf('day').plus({days:1}).toUTC().toISO()+\"')))\" }}",
         "returnAll": true,
-        "options": {}
+        "options": {
+          "fields": [
+            "OrderId",
+            "Total",
+            "Status",
+            "PaymentMode",
+            "PaymentStatus",
+            "Created",
+            "Currency"
+          ]
+        }
       },
       "alwaysOutputData": true
     },
@@ -69,10 +79,10 @@
         "assignments": {
           "assignments": [
             {
-              "id": "Status",
               "name": "Status",
+              "id": "Status",
               "type": "string",
-              "value": "={{ $json.fields?.PaymentMode==='demo'?'demo_paid':($json.fields?.Status ?? 'no_data') }}"
+              "value": "={{ !$json.id?'no_data':($json.fields.Status==='paid' || ($json.fields.Status==='issued' && ['paid','simulated_paid'].includes($json.fields.PaymentStatus)))?($json.fields.OrderId?'paid_order':'standalone_paid'):($json.fields.Status??'unknown') }}"
             },
             {
               "id": "TotalAgorot",
@@ -91,18 +101,6 @@
               "name": "InvalidAmountCount",
               "type": "number",
               "value": "={{ $json.id && !(Number.isFinite(Number($json.fields?.Total)) && Number($json.fields?.Total) >= 0) ? 1 : 0 }}"
-            },
-            {
-              "id": "PeriodInvoiceCount",
-              "name": "PeriodInvoiceCount",
-              "type": "number",
-              "value": "={{ $json.id && (DateTime.fromISO(String($json.fields?.Created ?? '')).setZone('Asia/Jerusalem').toISODate() >= $('קבלת קלט מתהליך מורשה').first().json.periodStart && DateTime.fromISO(String($json.fields?.Created ?? '')).setZone('Asia/Jerusalem').toISODate() <= $('קבלת קלט מתהליך מורשה').first().json.periodEnd) ? 1 : 0 }}"
-            },
-            {
-              "id": "PeriodPaidAgorot",
-              "name": "PeriodPaidAgorot",
-              "type": "number",
-              "value": "={{ $json.fields?.Status === 'paid' && (DateTime.fromISO(String($json.fields?.Created ?? '')).setZone('Asia/Jerusalem').toISODate() >= $('קבלת קלט מתהליך מורשה').first().json.periodStart && DateTime.fromISO(String($json.fields?.Created ?? '')).setZone('Asia/Jerusalem').toISODate() <= $('קבלת קלט מתהליך מורשה').first().json.periodEnd) ? ((Number.isFinite(Number($json.fields?.Total)) && Number($json.fields?.Total) >= 0) ? Math.round(Number($json.fields.Total) * 100) : 0) : 0 }}"
             }
           ]
         }
@@ -131,14 +129,6 @@
             {
               "aggregation": "sum",
               "field": "InvalidAmountCount"
-            },
-            {
-              "aggregation": "sum",
-              "field": "PeriodInvoiceCount"
-            },
-            {
-              "aggregation": "sum",
-              "field": "PeriodPaidAgorot"
             }
           ]
         },
@@ -180,7 +170,7 @@
               "id": "report",
               "name": "report",
               "type": "object",
-              "value": "={{ {periodStart:$('קבלת קלט מתהליך מורשה').first().json.periodStart,periodEnd:$('קבלת קלט מתהליך מורשה').first().json.periodEnd,currency:'ILS',periodBasis:'Created date in Asia/Jerusalem; paid only; demo_paid is simulation, excluded from actual paid/open totals',invoiceCount:$json.statuses.reduce((a,s)=>a+Number(s.sum_RecordCount ?? 0),0),invalidInvoiceCount:$json.statuses.reduce((a,s)=>a+Number(s.sum_InvalidAmountCount ?? 0),0),periodInvoiceCount:$json.statuses.reduce((a,s)=>a+Number(s.sum_PeriodInvoiceCount ?? 0),0),periodPaidIls:(Number($json.statuses.find(s=>s.Status==='paid')?.sum_PeriodPaidAgorot ?? 0)/100).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2}),openIssuedIls:(Number($json.statuses.find(s=>s.Status==='issued')?.sum_TotalAgorot ?? 0)/100).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2}),statusTotals:$json.statuses.filter(s=>s.sum_RecordCount>0).map(s=>({status:s.Status,count:s.sum_RecordCount,totalIls:(Number(s.sum_TotalAgorot)/100).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2})}))} }}"
+              "value": "={{ {periodStart:$('קבלת קלט מתהליך מורשה').first().json.periodStart,periodEnd:$('קבלת קלט מתהליך מורשה').first().json.periodEnd,\ninvoiceCount:$json.statuses.reduce((a,s)=>a+Number(s.sum_RecordCount??0),0),\ninvalidInvoiceCount:$json.statuses.reduce((a,s)=>a+Number(s.sum_InvalidAmountCount??0),0),\nstandalonePaidAgorot:Number($json.statuses.find(s=>s.Status==='standalone_paid')?.sum_TotalAgorot??0),\nstandalonePaidCount:Number($json.statuses.find(s=>s.Status==='standalone_paid')?.sum_RecordCount??0),\nopenCount:Number($json.statuses.find(s=>s.Status==='issued')?.sum_RecordCount??0),\nopenIssuedIls:(Number($json.statuses.find(s=>s.Status==='issued')?.sum_TotalAgorot??0)/100).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2})} }}"
             }
           ]
         }
@@ -197,7 +187,7 @@
       ],
       "parameters": {
         "content": "## ERP • חישוב דוח כספי לבעלים\nקלט periodStart ו־periodEnd בתאריכי ISO. קריאת כל עמודי החשבוניות; סכומי אגורות, ספירה וסינון תקופה לפני כל מודל. מחזיר report יחיד עם סכומים מוכנים לתצוגה. new הוא טיוטה ואינו הכנסה. paid הוא סימון במסד, לא הוכחת סליקה. אין כתיבות או משלוחים. את זהות הבעלים אוכף התהליך הקורא לפני הקריאה.",
-        "width": 580,
+        "width": 1580,
         "height": 200
       }
     }
@@ -207,14 +197,14 @@
       "main": [
         [
           {
-            "node": "קריאת כל החשבוניות לדוח",
+            "node": "חשבוניות שנוצרו בתקופה לפי שעון ישראל",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "קריאת כל החשבוניות לדוח": {
+    "חשבוניות שנוצרו בתקופה לפי שעון ישראל": {
       "main": [
         [
           {

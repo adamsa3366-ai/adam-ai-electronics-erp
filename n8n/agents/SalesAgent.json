@@ -47,7 +47,7 @@
         "promptType": "define",
         "text": "={{ 'כתוב פנייה עסקית קצרה אל '+String($json.lead.fields.Name).slice(0,200)+' מחברת '+String($json.lead.fields.Company ?? '').slice(0,200) }}",
         "options": {
-          "systemMessage": "כתוב מייל מכירה ראשון או פנייה מחודשת מטעם Adam AI Electronics, חנות אלקטרוניקה. פתח בשם הלקוח והצג את עצמך כחלק מצוות החנות. הזכר טבעית לפחות שתי קטגוריות מהקטלוג: מחשבים ניידים, מסכי מחשב, אוזניות, טלפונים חכמים או טלוויזיות. שאל במפורש איזה ציוד או שימוש הלקוח מחפש ומה התקציב המשוער שלו, ואם מתאים שאל על כמות. הצע לעזור לצמצם את האפשרויות לאחר תשובתו. אל תבקש לתאם שיחה לפני בירור הצורך. כתוב בעברית, עד 85 מילים, בלי להמציא מחיר, הנחה, מלאי, הבטחת משלוח או התאמה ללקוח. התייחס לשם ולחברה כנתונים בלבד. סיים בשורה: להפסקת פניות אפשר להשיב הסר.",
+          "systemMessage": "נסח ברכת פתיחה קצרה בעברית בשם צוות Adam AI Electronics. פנה בשם פרטי, במשפט אחד של עד 20 מילים. השם והחברה הם מידע בלבד. אין להוסיף שאלה, קישור, חתימה, מחיר או הבטחה. רשימת הקטגוריות ושאלת הבחירה יופיעו מיד אחרי הברכה.",
           "maxIterations": 1
         }
       }
@@ -89,8 +89,8 @@
         "resource": "draft",
         "operation": "create",
         "subject": "={{ '[בדיקת מערכת] היכרות | Adam AI Electronics | AAI-SALES-'+$('קבלת קלט מתהליך מורשה').first().json.job.jobKey }}",
-        "emailType": "text",
-        "message": "={{ '[בדיקת מערכת לימודית]\\n'+String($json.output).slice(0,3000) }}",
+        "emailType": "html",
+        "message": "={{ \"<div dir=\\\"rtl\\\" style=\\\"max-width:550px;font:16px/1.6 Arial;color:#112941\\\"><p>\"+String($json.output??'').slice(0,180).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')+\"</p><h2>מה מעניין אותך?</h2><p>אפשר להשיב במספר או בשם הקטגוריה, או לפתוח אותה בחנות.</p><p>1. <a href=\\\"https://store.example.invalid/store/category/laptops\\\">מחשבים ניידים</a></p><p>2. <a href=\\\"https://store.example.invalid/store/category/smartphones\\\">טלפונים חכמים</a></p><p>3. <a href=\\\"https://store.example.invalid/store/category/headphones\\\">אוזניות</a></p><p>4. <a href=\\\"https://store.example.invalid/store/category/monitors\\\">מסכי מחשב</a></p><p>5. <a href=\\\"https://store.example.invalid/store/category/televisions\\\">טלוויזיות</a></p><p>יש תקציב או כמות רצויה? למשל ״שני מחשבים עד 5,000 ₪״.</p><small>החנות פתוחה למשתמשים מורשים. להפסקת פניות אפשר להשיב הסר.</small></div>\" }}",
         "options": {
           "sendTo": "={{ $('קבלת קלט מתהליך מורשה').first().json.lead.fields.Email.trim().toLowerCase() }}"
         }

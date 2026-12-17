@@ -18,7 +18,7 @@ export default function ProductPage({product, records, result}) {
   const source = productSource(product.DataOrigin);
   const specs = specificationRows(product.SpecificationText);
   const available = product.InStock && Number(product.StockQuantity)>0;
-  const canAdd = available && result.mode==='live' && result.writesEnabled!==false && (cart.quantities[product.ProductId] ?? 0)<Number(product.StockQuantity);
+  const canAdd = available && result.mode==='live' && (result.guest || result.writesEnabled!==false) && (cart.quantities[product.ProductId] ?? 0)<Number(product.StockQuantity);
   const related = records.filter(({fields})=>fields.Category===product.Category && fields.ProductId!==product.ProductId).slice(0,4);
   return <div className="aai-container aai-page">
     <nav className="aai-breadcrumb" aria-label="מיקום בעמוד"><Link to="/">בית</Link><span aria-hidden="true">/</span><Link to="/store">החנות</Link>
@@ -38,7 +38,7 @@ export default function ProductPage({product, records, result}) {
         </div>
         <div className="aai-purchase">
           <div className="aai-price-block"><strong>{money(product.Price)}</strong><span>כולל מע״מ</span></div>
-          <p className={available ? 'aai-stock-yes' : 'aai-stock-no'}>{available ? 'זמין במלאי ההדגמה' : 'אזל ממלאי ההדגמה'}</p>
+          <p className={available ? 'aai-stock-yes' : 'aai-stock-no'}>{result.mode==='loading'?'בודקים מחיר ומלאי…':available ? 'זמין במלאי' : 'אזל מהמלאי'}</p>
           <button className="aai-cta aai-cta-solid" disabled={!canAdd} onClick={()=>{cart.change(product,1);setAdded(true);}}><ShoppingBag size={19}/> הוספה לסל</button>
           {added && <p className="aai-added" role="status">המוצר נוסף לסל. <Link to="/store/cart">מעבר לסל</Link></p>}
           <p className="aai-product-date">מחיר מקור מתאריך {displayDate(product.PriceDate)}{source && <> · <a href={source} target="_blank" rel="noreferrer">עמוד המוצר ב־BUG <ArrowUpLeft size={14}/></a></>}</p>

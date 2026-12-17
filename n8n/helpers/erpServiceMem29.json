@@ -1,0 +1,326 @@
+{
+  "name": "ERP • זיכרון הזמנה לפי שיחה פרטית",
+  "nodes": [
+    {
+      "id": "e74ee63e-ce80-5e58-93e2-67fe1855a699",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        100,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "question",
+              "type": "string"
+            },
+            {
+              "name": "sessionId",
+              "type": "string"
+            },
+            {
+              "name": "fileId",
+              "type": "string"
+            },
+            {
+              "name": "messageId",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ed28799c-4303-5c48-8fc6-4401edf37f12",
+      "name": "זיכרון ההזמנה בשיחה פרטית",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        330,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_SERVICE_ORDER_MEMORY"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chatKey",
+              "condition": "eq",
+              "keyValue": "={{ $('קבלת קלט מתהליך מורשה').first().json.sessionId.hash('sha256') }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "b062c3f0-5be7-5398-8fcb-8a4c2b6c25a7",
+      "name": "הקשר רק לשאלת המשך באותה שיחה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        570,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "question",
+              "name": "question",
+              "type": "string",
+              "value": "={{ ((q,m)=>{\n const s=q.question.trim();\n const prior=m.validUntil>Date.now() && m.messageId<q.messageId && /^\\d{9}$/.test(m.orderNumber);\n if(!prior || q.fileId || s.length>450 || /[0-9]|BUG-|#access=|מדיניות|תנאי|באופן כללי|שלכם|הזמנה (חדשה|אחרת)|^\\/|קובץ שאינו זמין/i.test(s))return s;\n if(!/הזמנ|עסקה|משלוח|מגיע|יגיע|מתי|איפה|איסוף|סטטוס|מצב|עיכוב|מתעכב|חשבונית|לבטל|ביטול|להחזיר|החזר|זיכוי|שילמתי|רכשתי|קניתי|מעקב|order|deliver|refund|cancel|track/i.test(s))return s;\n return s+' · מספר הזמנה '+m.orderNumber;\n})($('קבלת קלט מתהליך מורשה').first().json,$json) }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "37c785a4-b1fd-5074-9e5f-fe3d4732341b",
+      "name": "זיהוי חשבונית או בירור עדכני באיירטייבל",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        810,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolVisionRoute26"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "question": "={{ $json.question }}",
+            "sessionId": "={{ $('קבלת קלט מתהליך מורשה').first().json.sessionId }}",
+            "fileId": "={{ $('קבלת קלט מתהליך מורשה').first().json.fileId }}"
+          },
+          "schema": [
+            {
+              "id": "question",
+              "displayName": "question",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sessionId",
+              "displayName": "sessionId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fileId",
+              "displayName": "fileId",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "1057aa63-0289-50db-b43f-75657573a887",
+      "name": "פנייה על הזמנה ועדכון חדש יותר",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1060,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ ((q,m)=>q.messageId>Number(m.messageId||0) && (!!q.fileId || /(?:^|[^0-9A-Za-z])([0-9]{9}|AAI-DEMO-[A-F0-9]{12})(?=$|[^0-9A-Za-z])|הזמנה (חדשה|אחרת)|^\\/(start|reset)|קובץ שאינו זמין/i.test(q.question)))($('קבלת קלט מתהליך מורשה').first().json,$('זיכרון ההזמנה בשיחה פרטית').first().json) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b0962d52-4e8d-57d8-8747-974cf9d515c9",
+      "name": "שמירת מספר מאומת ליממה או ניקוי ההקשר",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1300,
+        130
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_SERVICE_ORDER_MEMORY"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chatKey",
+              "condition": "eq",
+              "keyValue": "={{ $('קבלת קלט מתהליך מורשה').first().json.sessionId.hash('sha256') }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chatKey": "={{ $('קבלת קלט מתהליך מורשה').first().json.sessionId.hash('sha256') }}",
+            "orderNumber": "={{ $json.verifiedOrderNumber || '' }}",
+            "validUntil": "={{ $json.verifiedOrderNumber ? Date.now()+86400000 : 0 }}",
+            "messageId": "={{ $('קבלת קלט מתהליך מורשה').first().json.messageId }}"
+          }
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "ee4d517b-e408-5e04-9ae8-66b0fbebebb5",
+      "name": "תשובה ללקוח בלי נתוני הזיכרון",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "output",
+              "name": "output",
+              "type": "string",
+              "value": "={{ $('זיהוי חשבונית או בירור עדכני באיירטייבל').first().json.output }}"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "זיכרון ההזמנה בשיחה פרטית",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "זיכרון ההזמנה בשיחה פרטית": {
+      "main": [
+        [
+          {
+            "node": "הקשר רק לשאלת המשך באותה שיחה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הקשר רק לשאלת המשך באותה שיחה": {
+      "main": [
+        [
+          {
+            "node": "זיהוי חשבונית או בירור עדכני באיירטייבל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "זיהוי חשבונית או בירור עדכני באיירטייבל": {
+      "main": [
+        [
+          {
+            "node": "פנייה על הזמנה ועדכון חדש יותר",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שמירת מספר מאומת ליממה או ניקוי ההקשר": {
+      "main": [
+        [
+          {
+            "node": "תשובה ללקוח בלי נתוני הזיכרון",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "פנייה על הזמנה ועדכון חדש יותר": {
+      "main": [
+        [
+          {
+            "node": "שמירת מספר מאומת ליממה או ניקוי ההקשר",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "תשובה ללקוח בלי נתוני הזיכרון",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "id": "schoolServiceMem29",
+  "active": false
+}

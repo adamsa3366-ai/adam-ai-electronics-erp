@@ -1,0 +1,321 @@
+{
+  "name": "ERP • החלטה אם לענות או לסיים טיפול",
+  "nodes": [
+    {
+      "id": "b1ab665a-f817-5139-8572-774bae87ceb4",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "message",
+              "type": "object"
+            },
+            {
+              "name": "job",
+              "type": "object"
+            },
+            {
+              "name": "plan",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a6b737b4-853a-5248-98a4-5860c7c62af3",
+      "name": "תשובה רגילה בלבד וללא בקשת הסרה",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        500,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.plan.fields.Status==='replied' && !$json.plan.fields.DoNotContact && $json.plan.known===true && $json.job.jobKey==='LEAD-REPLACE_APPROVED_LEAD-2' && $json.message.threadId==='REPLACE_APPROVED_THREAD' && $json.job.gmailThreadId==='REPLACE_APPROVED_THREAD' && $json.message.from?.value?.length===1 && $json.message.from.value[0].address.toLowerCase()==='customer@example.invalid' }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "260fec66-240b-5f05-af11-81264f8f0bbf",
+      "name": "קריאת מענים שכבר הוקצו לשרשור",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_ERP_SALES_DELIVERY"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "gmailThreadId",
+              "condition": "eq",
+              "keyValue": "={{ $('קבלת קלט מתהליך מורשה').first().json.job.gmailThreadId }}"
+            },
+            {
+              "keyName": "stage",
+              "condition": "eq",
+              "keyValue": "cancelled"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 21
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "d0d2eea1-f9e4-5f80-9c75-9abc90a7d28f",
+      "name": "איסוף רשומות ללא גוף שגיאת ספק",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1020,
+        300
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "records",
+        "options": {}
+      }
+    },
+    {
+      "id": "56b67764-0d70-5afd-af48-26cda444ca58",
+      "name": "בדיקת כפילות ומגבלת עשרים הודעות",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1280,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ ($json.records.filter(x=>String(x.jobKey ?? '').startsWith('sales-reply-')).length<20) && !$json.records.some(x=>x.jobKey==='sales-reply-'+$('קבלת קלט מתהליך מורשה').first().json.message.id) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "71e8ade6-cb26-5f52-bf17-0d75160a5960",
+      "name": "מענה בהמשך השרשור",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolConv26ce4d1fSend"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "message": "={{ $('קבלת קלט מתהליך מורשה').first().json.message }}",
+            "job": "={{ $('קבלת קלט מתהליך מורשה').first().json.job }}",
+            "plan": "={{ $('קבלת קלט מתהליך מורשה').first().json.plan }}"
+          },
+          "schema": [
+            {
+              "id": "message",
+              "displayName": "message",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "job",
+              "displayName": "job",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "plan",
+              "displayName": "plan",
+              "type": "object",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "d867a7c2-606c-5015-905c-4022d3fc9a1c",
+      "name": "סימון הודעה שטופלה כנקראה",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1800,
+        300
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "markAsRead",
+        "messageId": "={{ $('קבלת קלט מתהליך מורשה').first().json.message.id }}"
+      }
+    },
+    {
+      "id": "731430a6-40d9-53ac-952d-0aa2f72455b5",
+      "name": "הסבר תהליך",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        20
+      ],
+      "parameters": {
+        "content": "## מענה לשרשור המאושר בלבד\nחסימת פניות והסרה קודמות למודל. ניסיון אחד לכל מזהה הודעה ועד עשרים מענים בשרשור.",
+        "width": 580,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "תשובה רגילה בלבד וללא בקשת הסרה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "תשובה רגילה בלבד וללא בקשת הסרה": {
+      "main": [
+        [
+          {
+            "node": "קריאת מענים שכבר הוקצו לשרשור",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "סימון הודעה שטופלה כנקראה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת מענים שכבר הוקצו לשרשור": {
+      "main": [
+        [
+          {
+            "node": "איסוף רשומות ללא גוף שגיאת ספק",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "איסוף רשומות ללא גוף שגיאת ספק": {
+      "main": [
+        [
+          {
+            "node": "בדיקת כפילות ומגבלת עשרים הודעות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בדיקת כפילות ומגבלת עשרים הודעות": {
+      "main": [
+        [
+          {
+            "node": "מענה בהמשך השרשור",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "סימון הודעה שטופלה כנקראה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "מענה בהמשך השרשור": {
+      "main": [
+        [
+          {
+            "node": "סימון הודעה שטופלה כנקראה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "executionTimeout": 120
+  },
+  "id": "schoolConv26ce4d1fDispatch",
+  "active": false
+}

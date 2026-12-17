@@ -75,7 +75,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
       "position": [
-        760,
+        1020,
         300
       ],
       "parameters": {
@@ -113,7 +113,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        1020,
+        1280,
         300
       ],
       "parameters": {
@@ -154,7 +154,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        1280,
+        1540,
         300
       ],
       "parameters": {
@@ -171,13 +171,13 @@
               "id": "valid",
               "name": "valid",
               "type": "boolean",
-              "value": "={{ (!$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Checkout || String($json.customer.record.fields.Email ?? '').trim().toLowerCase()===$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Checkout.PayerEmail.trim().toLowerCase()) && $json.customer.count===1 && $json.customer.record.fields.Status==='active' && ($json.catalog.ok===true && $('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Lines.every(line=>$json.catalog.records.filter(p=>p.fields.ProductId===line.ProductId).length===1 && $json.catalog.records.filter(p=>p.fields.ProductId===line.ProductId).every(p=>p.fields.Currency==='ILS' && p.fields.PriceIncludesVat===true && Number.isFinite(p.fields.Price) && p.fields.Price>=0 && Number.isSafeInteger(Math.round(p.fields.Price*100)) && Math.abs(p.fields.Price*100-Math.round(p.fields.Price*100))<0.00001 && p.fields.InStock===true && Number.isSafeInteger(p.fields.StockQuantity) && p.fields.StockQuantity>=line.Quantity))) && Number.isSafeInteger($json.lines.reduce((s,line)=>s+Number(line.UnitPriceAgorot)*line.Quantity,0)) && $json.lines.reduce((s,line)=>s+Number(line.UnitPriceAgorot)*line.Quantity,0)>0 && $json.lines.reduce((s,line)=>s+Number(line.UnitPriceAgorot)*line.Quantity,0)<=1e11 }}"
+              "value": "={{ $('בדיקת מספרי הזמנות קיימים תחת נעילת כתיבה').first().json.ok===true && (!$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Checkout || String($json.customer.record.fields.Email ?? '').trim().toLowerCase()===$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Checkout.PayerEmail.trim().toLowerCase()) && $json.customer.count===1 && $json.customer.record.fields.Status==='active' && ($json.catalog.ok===true && $('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Lines.every(line=>$json.catalog.records.filter(p=>p.fields.ProductId===line.ProductId).length===1 && $json.catalog.records.filter(p=>p.fields.ProductId===line.ProductId).every(p=>p.fields.Currency==='ILS' && p.fields.PriceIncludesVat===true && Number.isFinite(p.fields.Price) && p.fields.Price>=0 && Number.isSafeInteger(Math.round(p.fields.Price*100)) && Math.abs(p.fields.Price*100-Math.round(p.fields.Price*100))<0.00001 && p.fields.InStock===true && Number.isSafeInteger(p.fields.StockQuantity) && p.fields.StockQuantity>=line.Quantity))) && Number.isSafeInteger($json.lines.reduce((s,line)=>s+Number(line.UnitPriceAgorot)*line.Quantity,0)) && $json.lines.reduce((s,line)=>s+Number(line.UnitPriceAgorot)*line.Quantity,0)>0 && $json.lines.reduce((s,line)=>s+Number(line.UnitPriceAgorot)*line.Quantity,0)<=1e11 }}"
             },
             {
               "id": "fields",
               "name": "fields",
               "type": "object",
-              "value": "={{ {OrderId:$('קבלת קלט מתהליך מורשה').first().json.context.meta.businessId,CustomerId:$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.CustomerId,Status:'new',LineItemsJson:JSON.stringify($json.lines),Amount:Math.floor(($json.lines.reduce((s,line)=>s+Number(line.UnitPriceAgorot)*line.Quantity,0)*100+Math.floor(($now.setZone('Asia/Jerusalem').toISODate()<'2025-01-01'?117:118)/2))/($now.setZone('Asia/Jerusalem').toISODate()<'2025-01-01'?117:118))/100,VatAmount:($json.lines.reduce((s,line)=>s+Number(line.UnitPriceAgorot)*line.Quantity,0)-Math.floor(($json.lines.reduce((s,line)=>s+Number(line.UnitPriceAgorot)*line.Quantity,0)*100+Math.floor(($now.setZone('Asia/Jerusalem').toISODate()<'2025-01-01'?117:118)/2))/($now.setZone('Asia/Jerusalem').toISODate()<'2025-01-01'?117:118)))/100,Total:$json.lines.reduce((s,line)=>s+Number(line.UnitPriceAgorot)*line.Quantity,0)/100,Currency:'ILS',Notes:$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Notes ?? '',IdempotencyKey:$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.idempotencyKey,Version:1,...($('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Checkout?{OrderNumber:'AAI-DEMO-'+$('קבלת קלט מתהליך מורשה').first().json.context.meta.businessId.slice(-12).toUpperCase(),PaymentMode:'demo',PaymentStatus:'pending',PayerName:$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Checkout.PayerName.trim(),PayerEmail:$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Checkout.PayerEmail.trim().toLowerCase(),ShippingAddress:$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Checkout.ShippingAddress.trim(),ShipmentId:'SHIP-'+$('קבלת קלט מתהליך מורשה').first().json.context.meta.businessId,TrackingNumber:'DEMO-TRACK-'+$('קבלת קלט מתהליך מורשה').first().json.context.meta.businessId.slice(-12).toUpperCase(),ConfirmationEmailStatus:'pending'}:{})} }}"
+              "value": "={{ {OrderNumber:((rows,id)=>{let n=parseInt(id.slice(-8),16)%900000000;const taken=rows.map(r=>r.fields.OrderNumber);while(taken.includes(String(100000000+n)))n=(n+1)%900000000;return String(100000000+n)})($('בדיקת מספרי הזמנות קיימים תחת נעילת כתיבה').first().json.records,$('קבלת קלט מתהליך מורשה').first().json.context.meta.businessId),OrderId:$('קבלת קלט מתהליך מורשה').first().json.context.meta.businessId,CustomerId:$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.CustomerId,Status:'new',LineItemsJson:JSON.stringify($json.lines),Amount:Math.floor(($json.lines.reduce((s,line)=>s+Number(line.UnitPriceAgorot)*line.Quantity,0)*100+Math.floor(($now.setZone('Asia/Jerusalem').toISODate()<'2025-01-01'?117:118)/2))/($now.setZone('Asia/Jerusalem').toISODate()<'2025-01-01'?117:118))/100,VatAmount:($json.lines.reduce((s,line)=>s+Number(line.UnitPriceAgorot)*line.Quantity,0)-Math.floor(($json.lines.reduce((s,line)=>s+Number(line.UnitPriceAgorot)*line.Quantity,0)*100+Math.floor(($now.setZone('Asia/Jerusalem').toISODate()<'2025-01-01'?117:118)/2))/($now.setZone('Asia/Jerusalem').toISODate()<'2025-01-01'?117:118)))/100,Total:$json.lines.reduce((s,line)=>s+Number(line.UnitPriceAgorot)*line.Quantity,0)/100,Currency:'ILS',Notes:$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Notes ?? '',IdempotencyKey:$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.idempotencyKey,Version:1,...($('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Checkout?{PaymentMode:'demo',PaymentStatus:'pending',PayerName:$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Checkout.PayerName.trim(),PayerEmail:$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Checkout.PayerEmail.trim().toLowerCase(),ShippingAddress:$('קבלת קלט מתהליך מורשה').first().json.context.meta.request.payload.Checkout.ShippingAddress.trim(),ShipmentId:'SHIP-'+$('קבלת קלט מתהליך מורשה').first().json.context.meta.businessId,TrackingNumber:'DEMO-TRACK-'+$('קבלת קלט מתהליך מורשה').first().json.context.meta.businessId.slice(-12).toUpperCase(),ConfirmationEmailStatus:'pending'}:{})} }}"
             }
           ]
         }
@@ -194,8 +194,46 @@
       ],
       "parameters": {
         "content": "## ERP • תכנון הזמנה ממחיר ומלאי חיים\nמזהי מוצר וכמויות בלבד מהלקוח. הקטלוג נקרא מ־Airtable, לא מזיכרון AI; נבדקים SKU ייחודי, מחיר כולל מס ב־ILS ומלאי מספרי מספיק. צילום שורות וחישוב אגורות דטרמיניסטי, ללא הוספת מס למחיר ברוטו. יוצר תכנית new בלבד: אין תשלום, שריון/הפחתת מלאי או הפקת מסמך בשלב זה.",
-        "width": 580,
+        "width": 1580,
         "height": 200
+      }
+    },
+    {
+      "id": "aa2358e1-de1b-5aa3-9d88-074955b62361",
+      "name": "בדיקת מספרי הזמנות קיימים תחת נעילת כתיבה",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        760,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiDataset01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "table": "Orders"
+          },
+          "schema": [
+            {
+              "id": "table",
+              "displayName": "table",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
       }
     }
   ],
@@ -215,7 +253,7 @@
       "main": [
         [
           {
-            "node": "מחירים ומלאי מכל עמודי הקטלוג",
+            "node": "בדיקת מספרי הזמנות קיימים תחת נעילת כתיבה",
             "type": "main",
             "index": 0
           }
@@ -238,6 +276,17 @@
         [
           {
             "node": "חישוב טיוטת הזמנה באגורות ואימות מלאי",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בדיקת מספרי הזמנות קיימים תחת נעילת כתיבה": {
+      "main": [
+        [
+          {
+            "node": "מחירים ומלאי מכל עמודי הקטלוג",
             "type": "main",
             "index": 0
           }

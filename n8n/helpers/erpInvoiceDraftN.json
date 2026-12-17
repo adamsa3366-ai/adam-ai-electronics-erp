@@ -80,9 +80,9 @@
       "parameters": {
         "resource": "draft",
         "operation": "create",
-        "subject": "={{ ($('קבלת קלט מתהליך מורשה').first().json.document.InvoiceId.startsWith('TEST-')?'[בדיקת מערכת] ':'')+'מסמך '+$('קבלת קלט מתהליך מורשה').first().json.document.InvoiceNumber+' | Adam AI Electronics | אסמכתה AAI-'+$('קבלת קלט מתהליך מורשה').first().json.document.InvoiceId }}",
+        "subject": "={{ ($('קבלת קלט מתהליך מורשה').first().json.document.InvoiceId.startsWith('TEST-')?'[בדיקת מערכת] ':'')+($('קבלת קלט מתהליך מורשה').first().json.document.PaidOrder?'חשבונית מס/קבלה':'מסמך')+' '+$('קבלת קלט מתהליך מורשה').first().json.document.InvoiceNumber+($('קבלת קלט מתהליך מורשה').first().json.document.OrderNumber?' · מספר הזמנה '+String($('קבלת קלט מתהליך מורשה').first().json.document.OrderNumber).replace(/[^A-Za-z0-9-]/g,''):'')+' | Adam AI Electronics | אסמכתה AAI-'+$('קבלת קלט מתהליך מורשה').first().json.document.InvoiceId }}",
         "emailType": "html",
-        "message": "={{ '<div dir=\"rtl\" style=\"font-family:Arial,sans-serif;line-height:1.8\"><h2>Adam AI Electronics</h2><p>שלום '+String($('קבלת קלט מתהליך מורשה').first().json.document.CustomerNameSnapshot).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')+',</p><p>מצורף המסמך מספר '+$('קבלת קלט מתהליך מורשה').first().json.document.InvoiceNumber+'. אפשר לפתוח את הקובץ המצורף ולהדפיס אותו.</p><p>סך הכול כולל מע״מ: '+Number($('קבלת קלט מתהליך מורשה').first().json.document.Total).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₪.</p><p>תודה שבחרתם בנו.</p><small>מסמך דמו לימודי. אין בו אישור לקבלת תשלום.</small></div>' }}",
+        "message": "={{ '<div dir=\"rtl\" style=\"font-family:Arial,sans-serif;line-height:1.8\"><h2>Adam AI Electronics</h2><p>שלום '+String($('קבלת קלט מתהליך מורשה').first().json.document.CustomerNameSnapshot).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')+',</p><p>מצורף קובץ '+ ($('קבלת קלט מתהליך מורשה').first().json.document.PaidOrder?'חשבונית מס/קבלה':'מסמך')+' מספר '+$('קבלת קלט מתהליך מורשה').first().json.document.InvoiceNumber+($('קבלת קלט מתהליך מורשה').first().json.document.OrderNumber?' · מספר הזמנה '+String($('קבלת קלט מתהליך מורשה').first().json.document.OrderNumber).replace(/[^A-Za-z0-9-]/g,''):'')+'. אפשר לפתוח את הקובץ המצורף ולהדפיס אותו.</p><p>סך הכול כולל מע״מ: '+Number($('קבלת קלט מתהליך מורשה').first().json.document.Total).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₪.</p><p>תודה שבחרתם בנו.</p><small>פרויקט לימודי · ללא חיוב · אין למסמך תוקף לצורכי מס</small></div>' }}",
         "options": {
           "sendTo": "={{ $('קבלת קלט מתהליך מורשה').first().json.document.CustomerEmail }}",
           "attachmentsUi": {
@@ -220,7 +220,7 @@
       ],
       "parameters": {
         "content": "## ERP • יצירת טיוטת מייל ושמירת מזהה\nאין שליחה. קובץ HTML מצורף לטיוטה, כך שהנמען אינו תלוי בהרשאות Drive. CAS בוחר מזהה טיוטה קבוע אחד; טיוטות שלא נבחרו לעולם אינן נשלחות על ידי המערכת. קריסה אחרי יצירת טיוטה ולפני שמירת מזהה יכולה להשאיר טיוטה לא נשלחת.",
-        "width": 580,
+        "width": 1580,
         "height": 200
       }
     }

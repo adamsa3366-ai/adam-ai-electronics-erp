@@ -1,0 +1,293 @@
+{
+  "name": "ERP • התאמת מלאי לעסקאות ולביטולים",
+  "nodes": [
+    {
+      "id": "f989c4c0-2fda-5cd2-bb74-5033f3ec98e9",
+      "name": "קבלת קלט מתהליך מורשה",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        100,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "leaseOwner",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c433723c-24f5-54b5-bef9-af416038a951",
+      "name": "הזמנות פעילות ללא פרטי לקוחות",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        335,
+        300
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableTokenApi",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_AIRTABLE_BASE"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_TABLE_Orders"
+        },
+        "filterByFormula": "OR({Status}='paid',{Status}='shipped',{Status}='processing',{Status}='ready_for_pickup',{Status}='delivered')",
+        "returnAll": true,
+        "options": {
+          "fields": [
+            "OrderId",
+            "Status",
+            "Created",
+            "PaymentStatus",
+            "LineItemsJson"
+          ]
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "3cec547a-6f0d-577b-b9d9-c8e2967feccb",
+      "name": "ריכוז כמויות ההזמנות",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        560,
+        300
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "rows",
+        "options": {}
+      }
+    },
+    {
+      "id": "b9e3f090-9903-5f78-af69-99fddb0540f0",
+      "name": "קריאת כל היתרות מאיירטייבל",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        795,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolApiDataset01"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "table": "Products"
+          },
+          "schema": [
+            {
+              "id": "table",
+              "displayName": "table",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "94771aa0-c68d-52fb-a4aa-e2208d1c03fb",
+      "name": "חישוב הפרש מכירות וביטולים לכל מק״ט",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1025,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "batches",
+              "name": "batches",
+              "type": "array",
+              "value": "={{ (({orders,catalog})=>{\n if(!catalog.ok || !catalog.records?.length || !Array.isArray(orders))throw new Error('INCOMPLETE_STOCK_INPUT');\n const seen=[],sold={},products=[],updates=[];\n for(const row of orders){\n  if(!row.id && !row.fields && Object.keys(row).length===0)continue;\n  const o=row.fields;\n  if(!o?.OrderId || seen.includes(o.OrderId))throw new Error('AMBIGUOUS_ORDER');\n  seen.push(o.OrderId);\n  if(!['paid','shipped','delivered','ready_for_pickup','processing'].includes(o.Status) ||\n    ['pending','failed','cancelled','canceled','refunded','void','returned'].includes(o.PaymentStatus) ||\n    (o.Status==='processing' && !['paid','simulated_paid'].includes(o.PaymentStatus)))continue;\n  const items=JSON.parse(o.LineItemsJson);\n  if(!Array.isArray(items)||!items.length)throw new Error('EMPTY_ORDER');\n  for(const line of items){\n   const id=line.ProductId,q=line.Quantity;\n   if(!/^BUG-\\d+$/.test(id)||!Number.isSafeInteger(q)||q<1)throw new Error('BAD_ORDER_LINE');\n   sold[id]=(sold[id]||0)+q;\n  }\n }\n for(const row of catalog.records){\n  const p=row.fields,id=p.ProductId;\n  if(p.IsSynthetic||!/^BUG-\\d+$/.test(id))continue;\n  if(products.includes(id))throw new Error('DUPLICATE_PRODUCT');\n  products.push(id);\n  const current=p.StockQuantity,prior=p.AppliedSoldQuantity??0,target=sold[id]||0;\n  if(prior===target)continue;\n  const next=current+prior-target;\n  if(!/^rec[a-zA-Z0-9]+$/.test(row.id)||![current,prior,next,target,p.Version].every(n=>Number.isSafeInteger(n)&&n>=0))throw new Error('INVALID_STOCK_OR_SHORTAGE');\n  updates.push({id:row.id,fields:{StockQuantity:next,InStock:next>0,AppliedSoldQuantity:target,Version:p.Version+1} });\n }\n if(Object.keys(sold).some(id=>!products.includes(id)))throw new Error('MISSING_PRODUCT');\n const batches=[];\n for(let j=0;j<updates.length;j+=10)batches.push({records:updates.slice(j,j+10)});\n return batches;\n})({orders:$('ריכוז כמויות ההזמנות').first().json.rows,catalog:$json}) }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "16e07092-7ede-54ac-8adf-8d8bdb94c1b8",
+      "name": "יש שינוי במלאי",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1255,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.batches.length>0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "3732d61f-bb8c-58c1-b3f1-05488d5a4493",
+      "name": "עדכון רק של ההפרשים",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1490,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "schoolStockApply29"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "leaseOwner": "={{ $('קבלת קלט מתהליך מורשה').first().json.leaseOwner }}",
+            "batches": "={{ $json.batches }}"
+          },
+          "schema": [
+            {
+              "id": "leaseOwner",
+              "displayName": "leaseOwner",
+              "type": "string",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "batches",
+              "displayName": "batches",
+              "type": "array",
+              "required": true,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    }
+  ],
+  "connections": {
+    "קבלת קלט מתהליך מורשה": {
+      "main": [
+        [
+          {
+            "node": "הזמנות פעילות ללא פרטי לקוחות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הזמנות פעילות ללא פרטי לקוחות": {
+      "main": [
+        [
+          {
+            "node": "ריכוז כמויות ההזמנות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ריכוז כמויות ההזמנות": {
+      "main": [
+        [
+          {
+            "node": "קריאת כל היתרות מאיירטייבל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קריאת כל היתרות מאיירטייבל": {
+      "main": [
+        [
+          {
+            "node": "חישוב הפרש מכירות וביטולים לכל מק״ט",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "חישוב הפרש מכירות וביטולים לכל מק״ט": {
+      "main": [
+        [
+          {
+            "node": "יש שינוי במלאי",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "יש שינוי במלאי": {
+      "main": [
+        [
+          {
+            "node": "עדכון רק של ההפרשים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jerusalem",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "id": "schoolStockSync29",
+  "active": false
+}

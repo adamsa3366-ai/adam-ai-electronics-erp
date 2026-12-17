@@ -11,8 +11,7 @@ export default function RetailLayout() {
       <div className="aai-container aai-head">
         <Brand />
         <nav aria-label="ניווט בחנות" className="aai-navigation">
-          <Link to="/" activeOptions={{exact:true}} activeProps={{'aria-current':'page'}}>בית</Link>
-          <Link to="/store" activeOptions={{includeSearch:false}} activeProps={{'aria-current':'page'}}>החנות</Link>
+          <Link to="/store" activeOptions={{includeSearch:false}} activeProps={{'aria-current':'page'}}>כל המוצרים</Link>
         </nav>
         <div className="aai-head-actions">
           <Link to="/dashboard" className="aai-head-link" aria-label="ניהול"><LayoutDashboard size={18}/><span>ניהול</span></Link>
@@ -26,7 +25,7 @@ export default function RetailLayout() {
     <footer className="aai-retail-footer">
       <div className="aai-container aai-foot">
         <Brand reverse />
-        <p>חנות הדגמה ומערכת ניהול לפרויקט הגמר.</p>
+        <p>מחשבים, סלולר ואלקטרוניקה לבית ולעבודה.</p>
         <Link to="/dashboard">כניסה לניהול</Link>
       </div>
     </footer>
