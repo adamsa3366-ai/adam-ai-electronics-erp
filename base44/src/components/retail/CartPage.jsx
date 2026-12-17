@@ -6,8 +6,6 @@ import { money } from '@/lib/erp-model';
 import { cartSummary, productImage } from '@/lib/store-cart.mjs';
 import { productName } from '@/lib/store-content.mjs';
 import { RequestError } from '@/components/erp/ErpShared';
-import RecordLookup from '@/components/erp/RecordLookup';
-import DemoCheckout from '@/components/erp/DemoCheckout';
 import '@/components/erp/store.css';
 import OrderSummary from './OrderSummary';
 import { useCart } from './cart-context';
@@ -20,25 +18,14 @@ export default function CartPage({records,result,selection}) {
   const {quantities: cartQuantities,change,remove,clear} = useCart();
   const quantities = selection?.quantities ?? cartQuantities;
   const count = Object.values(quantities).reduce((sum, quantity) => sum + quantity, 0);
-  const [customer,setCustomer] = useState(selection?.orderKey ? 'email-checkout' : '');
   const [checkoutOpen,setCheckoutOpen] = useState(false);
   const [completed,setCompleted] = useState(null);
-  const guest=result.guest===true;
   function finishGuest(order,access){
     queryClient.setQueryData(['store-order',user.id,order.OrderId,access],{ok:true,personal:true,access,data:{fields:order}});
     setCompleted({...order,access});
     if(!selection) clear();
     queryClient.removeQueries({queryKey:['store-catalog',user.id]});
     void navigate({to:'/store/order/$orderId',params:{orderId:order.OrderId},hash:'access='+access,replace:true});
-  }
-  function finish(response) {
-    const order=response.data.fields;
-    setCompleted(order);
-    if (!selection) clear();
-    queryClient.removeQueries({queryKey:['store-catalog',user.id]});
-    if (!order.OrderId) return;
-    if (order.LineItemsJson) queryClient.setQueryData(['store-order',user.id,order.OrderId],response);
-    void navigate({to:'/store/order/$orderId',params:{orderId:order.OrderId},replace:true});
   }
   if (completed) return <OrderSummary order={completed} access={completed.access} personal={!!completed.access}/>;
   if (!result.ok) return <div className="aai-container aai-page"><RequestError result={result}/></div>;
@@ -49,7 +36,7 @@ export default function CartPage({records,result,selection}) {
   let error;
   try { if(result.mode!=='loading') cart = cartSummary(records,quantities); }
   catch (problem) { error = problem.message; }
-  const enableCheckout = !completed && result.mode==='live' && (guest || (result.writesEnabled!==false && !!customer)) && !!cart?.lines.length;
+  const enableCheckout = result.mode==='live' && !!cart?.lines.length;
   return <div className="aai-container aai-page">
     <nav className="aai-breadcrumb" aria-label="מיקום בעמוד"><Link to="/store">החנות</Link><span aria-hidden="true">/</span><span aria-current="page">סל הקניות</span></nav>
     <header className="aai-collection-header"><h1>{selection ? 'סיכום הרכישה מהמייל' : 'סל הקניות'}</h1><p>{count===1?'פריט אחד':`${count} פריטים`}</p></header>
@@ -75,13 +62,10 @@ export default function CartPage({records,result,selection}) {
           {result.mode==='loading' && <p role="status">בודקים מחיר ומלאי…</p>}
           {error && <p className="inline-error" role="alert">{error}</p>}
           {cart && <p className="aai-cart-total"><span>סה״כ כולל מע״מ</span><strong>{money(cart.grossAgorot/100)}</strong></p>}
-          {result.mode==='live' && !guest && !selection && <><p className="store-customer-label">לקוח קיים</p><RecordLookup table="Customers" label="לקוח" value={customer} onChange={setCustomer} required/></>}
-          <button className="aai-cta aai-cta-solid" disabled={!enableCheckout} onClick={()=>setCheckoutOpen(true)}>מעבר לקופה <ArrowLeft size={18}/></button>
+          <button className="aai-cta aai-cta-solid" disabled={!enableCheckout} onClick={()=>setCheckoutOpen(true)}>מעבר לקופה כאורח <ArrowLeft size={18}/></button>
           <p>המחיר והמלאי ייבדקו שוב לפני אישור ההזמנה.</p>
         </aside>
       </div>}
-    {cart && guest && <GuestCheckout open={checkoutOpen} onClose={()=>setCheckoutOpen(false)} cart={cart} quoteKey={selection?.orderKey} onSuccess={finishGuest}/>}
-    {cart && !guest && <DemoCheckout open={checkoutOpen} onClose={()=>setCheckoutOpen(false)} customerId={customer} lines={cart.payloadLines}
-      orderKey={selection?.orderKey} total={cart.grossAgorot/100} onComplete={finish}/>}
+    {enableCheckout && <GuestCheckout key={JSON.stringify([selection?.orderKey,cart.payloadLines])} open={checkoutOpen} onClose={()=>setCheckoutOpen(false)} cart={cart} quoteKey={selection?.orderKey} onSuccess={finishGuest}/>}
   </div>;
 }

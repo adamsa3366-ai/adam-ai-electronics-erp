@@ -12,9 +12,9 @@ export const Route = createFileRoute('/_authed/store/cart')({
   head:()=>({meta:[{title:'סל הקניות | Adam AI Electronics'}]}),
   validateSearch: search => Object.fromEntries(['product', 'quantity', 'quote'].filter(key => key in search).map(key => [key, search[key]])),
   loaderDeps:({search})=>search,
-  loader:({deps,context})=>{
+  loader:({deps})=>{
     const selection=salesCheckoutSelection(deps);
-    if (selection?.orderKey && context.user.id==='guest'){
+    if (selection?.orderKey){
       let saved;
       try{saved=JSON.parse(sessionStorage.getItem('guest-order:'+selection.orderKey));}catch{/* storage unavailable */}
       if(saved?.id && saved?.access)throw redirect({to:'/store/order/$orderId',params:{orderId:saved.id},hash:'access='+saved.access,replace:true});
